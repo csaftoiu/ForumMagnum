@@ -88,10 +88,17 @@
 import { grey, greyAlpha, inverseGreyAlpha, primaryAlpha, boxShadowColor, greyBorder, invertIfDarkModePreservingHue } from "./colorUtil";
 import { isBlackBarTitle } from '../components/seasonal/petrovDay/petrov-day-story/petrovConsts';
 
+// OSAI Defense: the same type as osaidefense.org (Public Sans, Source Serif 4),
+// self-hosted from /fonts/osai.
 export const sansSerifStack = [
   'GreekFallback', // Ensures that greek letters render consistently
+  '"Public Sans Variable"',
+  '"Public Sans"',
+  'system-ui',
+  '-apple-system',
+  '"Segoe UI"',
+  'Roboto',
   'Calibri',
-  'gill-sans-nova',
   '"Gill Sans"',
   '"Gill Sans MT"',
   "Myriad Pro",
@@ -128,17 +135,15 @@ const afSansSerifStack = [
 ].join(',')
 
 const serifStackBody = [
-  'warnock-pro',
-  'Palatino',
-  '"Palatino Linotype"',
-  '"Palatino LT STD"',
-  '"Book Antiqua"',
+  '"Source Serif 4 Variable"',
+  '"Source Serif 4"',
   'Georgia',
+  '"Times New Roman"',
   'serif'
 ]
 
 export const serifStack = serifStackBody.join(',')
-export const headerStack = ["ETBookRoman", ...serifStackBody].join(',')
+export const headerStack = serifStackBody.join(',')
 
 export const defaultComponentPalette = (dark: boolean, isAF: boolean) => ({
   type: dark ? "dark" : "light",
@@ -246,8 +251,8 @@ export const defaultComponentPalette = (dark: boolean, isAF: boolean) => ({
     grey800: grey[800],
     tocLink: grey[600],
     tocLinkHighlighted: grey[1000],
-    color: isAF ? "light-dark(#3f51b5,#7581d1)" : "light-dark(#327E09,#788e6a)",
-    primaryDim: "light-dark(#5caab7,#3a7883)",
+    color: isAF ? "light-dark(#3f51b5,#7581d1)" : "light-dark(#1f5fff,#8fb0ff)",
+    primaryDim: "light-dark(#1749cc,#8fb0ff)",
     visited: isAF ? "light-dark(#8c4298,#798754)" : "#798754",
   },
   linkHover: {
@@ -323,7 +328,7 @@ export const defaultComponentPalette = (dark: boolean, isAF: boolean) => ({
     mentionsBaloon: "light-dark(#c4c4c4,#f5f5f5)",
   },
   background: {
-    default: isAF ? (dark ? grey[100] : grey[60]) : "light-dark(#f8f4ee,#262626)",
+    default: isAF ? (dark ? grey[100] : grey[60]) : "light-dark(#fbf8f1,#262626)",
     paper: grey[0], //Used by MUI
     contrastInDarkMode: "light-dark(#ffffff,#f5f5f5)",
     pageActiveAreaBackground: grey[0],
@@ -538,17 +543,17 @@ export const defaultComponentPalette = (dark: boolean, isAF: boolean) => ({
     imageGridHeaderHighlighted: 'rgba(241, 209, 150, .75)',
     imageGridHeader: 'rgba(241, 209, 150, .4)',
     highlightedPost: 'rgba(0,0,0,0.27)',
-    imageGridBackground: '#f8f4ee',
+    imageGridBackground: '#fbf8f1',
     postBodyScrim: 'rgba(0,0,0,var(--top-posts-page-scrim-opacity))'
   },
   header: {
-    text: isAF ? (dark ? "#ffffff" : "rgba(0,0,0,0.87)") : greyAlpha(.87),
+    text: isAF ? (dark ? "#ffffff" : "rgba(0,0,0,0.87)") : (dark ? greyAlpha(.87) : "#0a1730"),
     background: isAF
       ? (dark ? "rgba(0,0,0,0.5)" : "#ffffff")
       : (
         dark
           ? "rgba(50,50,50,.75)"
-          : isBlackBarTitle ? inverseGreyAlpha(.1) : inverseGreyAlpha(.65)
+          : isBlackBarTitle ? inverseGreyAlpha(.1) : "rgba(251,248,241,0.92)"
       ),
   },
   ultrafeedModalHeader: {
@@ -678,24 +683,24 @@ export const defaultComponentPalette = (dark: boolean, isAF: boolean) => ({
   group: 'rgba(24,68,155,.65)',
   individual: 'rgba(90,90,90,.65)',
   primary: {
-    main: isAF ? (dark ? "#7581d1" : "#3f51b5") : "#5f9b65",
-    dark: isAF ? (dark ? "#7986cb" : "#303f9f") : "#426c46",
-    light: isAF ? (dark ? "#5968c9" : "#7986cb") : "#7faf83",
+    main: isAF ? (dark ? "#7581d1" : "#3f51b5") : "#1f5fff",
+    dark: isAF ? (dark ? "#7986cb" : "#303f9f") : "#1749cc",
+    light: isAF ? (dark ? "#5968c9" : "#7986cb") : "#8fb0ff",
     contrastText: grey[0],
   },
   secondary: {
-    main: isAF ? "#3f51b5" : "#5f9b65",
-    dark: isAF ? "#303f9f" : "#426c46",
-    light: isAF ? "#7986cb" : "#7faf83",
+    main: isAF ? "#3f51b5" : "#1f5fff",
+    dark: isAF ? "#303f9f" : "#1749cc",
+    light: isAF ? "#7986cb" : "#8fb0ff",
     contrastText: grey[0],
   },
   lwTertiary: {
     main: isAF
       ? "light-dark(#607e88, #7799a4)"
-      : "light-dark(#69886e, #869f8a)",
+      : "light-dark(#1b3157, #8fb0ff)",
     dark: isAF
       ? "light-dark(#607e88, #7799a4)"
-      : "light-dark(#21672b, #869f8a)",
+      : "light-dark(#0a1730, #8fb0ff)",
   },
   action: {
     active: "light-dark(rgba(0, 0, 0, 0.54),#fff)",

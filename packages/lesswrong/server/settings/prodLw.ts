@@ -8,6 +8,7 @@ export const prodLw = {
   siteNameWithArticle: "OSAI Defenders",
   siteUrl: "https://osai-defenders.zapto.org",
   tagline: "A wiki about defending open-source AI models",
+  faviconUrl: "/osai-favicon.svg",
   forumSettings: {
     headerTitle: "OSAI DEFENDERS",
     shortForumTitle: "OSAI",

@@ -10,7 +10,6 @@ import { SidebarsContext } from './SidebarsWrapper';
 import withErrorBoundary from '../common/withErrorBoundary';
 import classNames from 'classnames';
 import { AnalyticsContext, useTracking } from '../../lib/analyticsEvents';
-import { forumHeaderTitleSetting, forumShortTitleSetting } from '@/lib/instanceSettings';
 import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import { useLocation } from '../../lib/routeUtil';
 import SearchBar from "@/components/common/SearchBar";
@@ -20,8 +19,7 @@ import NotificationsMenuButton from "../notifications/NotificationsMenuButton";
 import { ICON_ONLY_NAVIGATION_BREAKPOINT } from "@/components/common/TabNavigationMenu/NavigationStandalone";
 import NavigationDrawer from "@/components/common/TabNavigationMenu/NavigationDrawer";
 import { KarmaChangeNotifier } from "../users/karmaChanges/KarmaChangeNotifier";
-import HeaderSubtitle from "@/components/common/HeaderSubtitle";
-import { Typography } from "@/components/common/Typography";
+import { OsaiLogo, OsaiSiteNav } from "./OsaiSiteBrand";
 import ForumIcon from "@/components/common/ForumIcon";
 import { isHomeRoute } from '@/lib/routeChecks';
 import NotificationsMenu from "../notifications/NotificationsMenu";
@@ -193,7 +191,7 @@ export const styles = defineStyles("Header", (theme: ThemeType) => ({
     flexGrow: 1,
     flexShrink: 1,
     position: "relative",
-    top: 3,
+    alignItems: "center",
     color: theme.palette.text.secondary,
   },
   titleLink: {
@@ -359,7 +357,6 @@ const Header = ({
   // CSS var corresponding to the background color you want to apply (see also appBarDarkBackground above)
   backgroundColor?: string,
 }) => {
-  const { forumType } = useForumType();
   const classes = useStyles(styles);
   const [navigationOpen, setNavigationOpenState] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -576,17 +573,14 @@ const Header = ({
             <div className={classes.toolbar}>
               {navigationMenuButton}
 
-              <Typography className={classNames(classes.title, classes.hideXsDown)} variant="title">
-                <Link to="/" className={classes.titleLink}>
-                  {forumHeaderTitleSetting.get(forumType)}
-                </Link>
-                <HeaderSubtitle />
-              </Typography>
-              <Typography className={classNames(classes.title, classes.hideSmUp)} variant="title">
-                <Link to="/" className={classes.titleLink}>
-                  {forumShortTitleSetting.get(forumType)}
-                </Link>
-              </Typography>
+              <div className={classNames(classes.title, classes.hideXsDown)}>
+                <OsaiLogo />
+                <OsaiSiteNav className={classes.hideSmDown} />
+              </div>
+              <div className={classNames(classes.title, classes.hideSmUp)}>
+                <OsaiLogo showWord={false} />
+                <OsaiSiteNav />
+              </div>
               {rightHeaderItemsNode}
             </div>
           </header>

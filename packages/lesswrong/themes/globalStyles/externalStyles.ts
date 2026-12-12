@@ -1,5 +1,6 @@
 
+// OSAI Defense: self-hosted Public Sans and Source Serif 4 (SIL OFL 1.1), the
+// type used on osaidefense.org. No third-party font services.
 export const globalExternalStylesheets = [
-  "https://use.typekit.net/jvr1gjm.css",
-  "https://use.typekit.net/tqv5rhd.css"
+  "/fonts/osai/fonts.css",
 ];
