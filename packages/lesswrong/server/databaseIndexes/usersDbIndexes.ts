@@ -18,6 +18,12 @@ export function getDbIndexesOnUsers() {
   indexSet.addIndex("Users", {slug:1});
   indexSet.addIndex("Users", {isAdmin:1});
   indexSet.addIndex("Users", {"services.github.id":1}, {unique:true,sparse:1});
+  // OSAI SSO: one forum account per chat (Mattermost) user id, enforced.
+  indexSet.addCustomPgIndex(`
+    CREATE UNIQUE INDEX IF NOT EXISTS "idx_Users_services_osai_id"
+    ON "Users" ((services->'osai'->>'id'))
+    WHERE services->'osai'->>'id' IS NOT NULL
+  `);
   indexSet.addIndex("Users", {createdAt:-1,_id:-1});
   
   // Used by UsersRepo.getUserByLoginToken
