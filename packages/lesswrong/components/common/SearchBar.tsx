@@ -160,7 +160,8 @@ const SearchBar = ({onSetIsActive, searchResultsArea}: {
     }
   }, [currentQuery, captureSearch])
   if (!isSearchEnabled()) {
-    return <div>Search is disabled (ElasticSearch not configured on server)</div>
+    // OSAI Defense runs without ElasticSearch: show nothing in the header.
+    return null;
   }
 
   return <div className={classes.root} onKeyDown={handleKeyDown}>

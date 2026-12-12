@@ -4,8 +4,7 @@ import React, { useEffect } from 'react';
 import { useForumType } from '@/components/hooks/useForumType';
 import type { ForumTypeString } from '@/lib/instanceSettings';
 import { AnalyticsContext } from "../../lib/analyticsEvents";
-import { getReviewPhase, reviewIsActive, REVIEW_YEAR } from '../../lib/reviewUtils';
-import { showReviewOnFrontPageIfActive, ultraFeedEnabledSetting } from '@/lib/instanceSettings';
+import { ultraFeedEnabledSetting } from '@/lib/instanceSettings';
 import { useCookiesWithConsent } from '../hooks/useCookiesWithConsent';
 import { LAST_VISITED_FRONTPAGE_COOKIE } from '../../lib/cookies/cookies';
 import moment from 'moment';
@@ -13,7 +12,6 @@ import { visitorGetsDynamicFrontpage } from '../../lib/betas';
 import { combineUrls, getSiteUrl } from "../../lib/vulcan-lib/utils";
 import { registerComponent } from "../../lib/vulcan-lib/components";
 import AnalyticsInViewTracker from "./AnalyticsInViewTracker";
-import FrontpageReviewWidget from "../review/FrontpageReviewWidget";
 import SingleColumnSection from "./SingleColumnSection";
 import QuickTakesSection from "../quickTakes/QuickTakesSection";
 import LWHomePosts from "./LWHomePosts";
@@ -67,13 +65,6 @@ const getStructuredData = (forumType: ForumTypeString) => ({
     "@type": "WebPage",
     "@id": `${getSiteUrl(forumType)}`,
   },
-  ...(forumType === 'LessWrong' && {
-    "description": [
-      "LessWrong is an online forum and community dedicated to improving human reasoning and decision-making.", 
-      "We seek to hold true beliefs and to be effective at accomplishing our goals.", 
-      "Each day, we aim to be less wrong about the world than the day before."
-    ].join(' ')
-  }),
   ...(forumType === 'AlignmentForum' && {
     "description": [
       "The Alignment Forum is a single online hub for researchers to discuss all ideas related to ensuring that transformatively powerful AIs are aligned with human values.", 
@@ -96,14 +87,8 @@ const LWHome = ({ spotlight }: {
       <AnalyticsContext pageContext="homePage">
         <StructuredData generate={() => getStructuredData(forumType)}/>
         <UpdateLastVisitCookie />
-        {reviewIsActive() && <>
-          {getReviewPhase() !== "RESULTS" && <SingleColumnSection>
-            <SuspenseWrapper name="FrontpageReviewWidget">
-              <FrontpageReviewWidget reviewYear={REVIEW_YEAR}/>
-            </SuspenseWrapper>
-          </SingleColumnSection>}
-        </>}
-        {(!reviewIsActive() || getReviewPhase() === "RESULTS" || !showReviewOnFrontPageIfActive.get(forumType)) && !petrovDayRitualActive && <SingleColumnSection>
+        {/* OSAI Defense: no LessWrong annual-review widget on the front page. */}
+        {!petrovDayRitualActive && <SingleColumnSection>
           {spotlight}
         </SingleColumnSection>}
         {petrovDayRitualActive && <PetrovStoryMobileBanner />}
