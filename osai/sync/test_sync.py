@@ -1,10 +1,11 @@
 import os
 import unittest
+from unittest.mock import Mock
 
 import psycopg
 
 from source import ORIGIN, article, comments, render
-from sync import import_rows
+from sync import import_rows, require_import_target
 
 POST = "TESTPost012345678"
 PARENT = "TESTComment123456"
@@ -58,6 +59,19 @@ def snapshot():
     return post, replies, wiki, unavailable, limited
 
 
+class ImportTargetTest(unittest.TestCase):
+    def test_requires_exact_server_database_and_role(self):
+        cursor = Mock()
+        cursor.fetchone.return_value = ("osai_cloudflare", "osai_cf_import")
+        require_import_target(cursor)
+        cursor.execute.assert_called_once_with("SELECT current_database(), current_user")
+
+        for target in (("other", "osai_cf_import"), ("osai_cloudflare", "osai_cf_import.other")):
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, "isolated osai_cloudflare"):
+                cursor.fetchone.return_value = target
+                require_import_target(cursor)
+
+
 class SourceTest(unittest.TestCase):
     def test_public_fields_and_missing_comment(self):
         post, replies, _, unavailable, limited = snapshot()
@@ -86,8 +100,8 @@ class DatabaseTest(unittest.TestCase):
     def test_rerun_revision_update_and_local_guard(self):
         post, replies, wiki, _, _ = snapshot()
         with psycopg.connect(connect_timeout=10) as conn, conn.transaction(force_rollback=True):
-            self.assertEqual((conn.info.dbname, conn.info.user), ("osai_cloudflare", "osai_cf_import"))
             with conn.cursor() as cursor:
+                require_import_target(cursor)
                 first = import_rows(cursor, [post], replies, [wiki])
                 self.assertEqual(first, {"inserted": 9})
                 self.assertEqual(import_rows(cursor, [post], replies, [wiki]), {"unchanged": 9})

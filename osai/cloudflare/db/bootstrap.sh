@@ -3,7 +3,16 @@
 set -euo pipefail
 
 db_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-cat "$db_dir/bootstrap.sql" "$db_dir/../../../schema/accepted_schema.sql" "$db_dir/finish.sql"
+case "${1:-}" in
+  "") prelude=bootstrap.sql ;;
+  --managed) prelude=bootstrap-managed.sql ;;
+  *) printf 'Usage: %s [--managed]\n' "$0" >&2; exit 2 ;;
+esac
+if (( $# > 1 )); then
+  printf 'Usage: %s [--managed]\n' "$0" >&2
+  exit 2
+fi
+cat "$db_dir/$prelude" "$db_dir/../../../schema/accepted_schema.sql" "$db_dir/finish.sql"
 
 # Use the same names and MD5 hashes as Umzug's skipMigrationsAfterDatabaseInit.
 for migration in "$db_dir"/../../../packages/lesswrong/server/migrations/*.ts; do

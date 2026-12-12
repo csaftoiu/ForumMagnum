@@ -209,6 +209,12 @@ def import_rows(cursor, posts, comments, tags):
     return dict(changes)
 
 
+def require_import_target(cursor):
+    cursor.execute("SELECT current_database(), current_user")
+    if cursor.fetchone() != ("osai_cloudflare", "osai_cf_import"):
+        raise ValueError("Expected osai_cf_import on the isolated osai_cloudflare database")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="write to osai_cloudflare via libpq PG* settings")
@@ -227,9 +233,8 @@ def main():
     }
     if args.apply:
         with psycopg.connect(connect_timeout=10) as conn, conn.cursor() as cursor:
-            if conn.info.dbname != "osai_cloudflare" or conn.info.user != "osai_cf_import":
-                raise ValueError("Expected osai_cf_import on the isolated osai_cloudflare database")
             cursor.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+            require_import_target(cursor)
             cursor.execute("SELECT pg_try_advisory_xact_lock(684712591029)")
             if not cursor.fetchone()[0]:
                 raise ValueError("Another public forum import is running")
