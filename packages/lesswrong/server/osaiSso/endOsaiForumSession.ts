@@ -15,14 +15,16 @@ export async function endOsaiForumSession(request: NextRequest, returnUrl: strin
 
   const response = NextResponse.redirect(returnUrl);
   response.headers.set("Cache-Control", "no-store");
+  // Next omits Max-Age=0 when serializing response cookies.
+  const expires = new Date(0);
   for (const cookieName of [...loginTokenCookieNames, "connect.sid"]) {
     if (request.cookies.has(cookieName)) {
-      response.cookies.set(cookieName, "", { path: "/", maxAge: 0 });
+      response.cookies.set(cookieName, "", { path: "/", expires });
     }
   }
   // /logout does not receive cookies scoped to /auth/osai.
   response.cookies.set(PENDING_COOKIE, "", {
-    path: PENDING_COOKIE_PATH, maxAge: 0, httpOnly: true, secure: true, sameSite: "lax",
+    path: PENDING_COOKIE_PATH, expires, httpOnly: true, secure: true, sameSite: "lax",
   });
   return response;
 }

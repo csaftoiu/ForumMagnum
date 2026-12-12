@@ -53,6 +53,8 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(returnUrl);
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
-  response.cookies.set(PENDING_COOKIE, "", { path: PENDING_COOKIE_PATH, maxAge: 0, httpOnly: true, secure: true, sameSite: "lax" });
+  response.cookies.set(PENDING_COOKIE, "", {
+    path: PENDING_COOKIE_PATH, expires: new Date(0), httpOnly: true, secure: true, sameSite: "lax",
+  });
   return response;
 }
