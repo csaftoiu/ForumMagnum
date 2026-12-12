@@ -23,6 +23,22 @@ const themeSelectorScript = `
   document.body.classList.add("theme-"+themeName);
 })()`;
 
+// OSAI Defense sign-in links (a[data-osai-account]) return to this exact page.
+// The server cannot see the #hash, so it is added at click time. Inline so it
+// works before React hydrates.
+const osaiAccountReturnScript = `
+(function () {
+  function fix(e) {
+    var a = e.target && e.target.closest && e.target.closest("a[data-osai-account]");
+    if (!a) return;
+    var u = new URL(a.href);
+    u.searchParams.set("return", location.pathname + location.search + location.hash);
+    a.href = u.toString();
+  }
+  document.addEventListener("click", fix, true);
+  document.addEventListener("auxclick", fix, true);
+})()`;
+
 function getThemeClassnameFromCookie() {
   let themeName="default";
   try {
@@ -57,6 +73,7 @@ export function BodyWithBackgroundColor({children}: {
     themeClassname,
   )}>
     <script>{themeSelectorScript}</script>
+    <script>{osaiAccountReturnScript}</script>
     {children}
     
     {/*

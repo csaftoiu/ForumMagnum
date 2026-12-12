@@ -11,16 +11,13 @@ export function osaiAccountHref(to: "signin" | "signup" | "signout" | "account",
 
 /**
  * Link props that send the user to the chat for `to` and back to this exact
- * page. The server render cannot know the #hash, so the href is refreshed from
- * window.location at click time.
+ * page. The server render cannot know the #hash; an inline script in
+ * PageBackgroundWrapper refreshes `return` from window.location at click time.
  */
 export function osaiAccountLinkProps(to: "signin" | "signup", fallbackReturn: string) {
   return {
     href: osaiAccountHref(to, fallbackReturn),
-    onClick: (e: React.MouseEvent<HTMLAnchorElement>) => {
-      const { pathname, search, hash } = window.location;
-      e.currentTarget.href = osaiAccountHref(to, `${pathname}${search}${hash}`);
-    },
+    "data-osai-account": to,
   };
 }
 
