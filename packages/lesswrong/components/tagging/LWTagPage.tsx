@@ -98,6 +98,10 @@ const sidePaddingStyle = () => ({
   },
 })
 
+// OSAI Defense: in light mode the article sits on the ivory page canvas like a
+// post does, instead of on a white panel; dark mode keeps its panel.
+const articleBackground = (theme: ThemeType) => `light-dark(transparent,${theme.palette.panelBackground.default})`;
+
 const styles = defineStyles("LWTagPage", (theme: ThemeType) => ({
   rootGivenImage: {
     marginTop: 185,
@@ -136,7 +140,7 @@ const styles = defineStyles("LWTagPage", (theme: ThemeType) => ({
   header: {
     paddingBottom: 5,
     ...sidePaddingStyle(),
-    background: theme.palette.panelBackground.default,
+    background: articleBackground(theme),
     borderTopLeftRadius: theme.borderRadius.default,
     borderTopRightRadius: theme.borderRadius.default,
   },
@@ -184,14 +188,14 @@ const styles = defineStyles("LWTagPage", (theme: ThemeType) => ({
     paddingTop: 5,
     ...sidePaddingStyle(),
     marginBottom: 24,
-    background: theme.palette.panelBackground.default,
+    background: articleBackground(theme),
     borderBottomLeftRadius: theme.borderRadius.default,
     borderBottomRightRadius: theme.borderRadius.default,
   },
   subHeading: {
     ...sidePaddingStyle(),
     marginTop: -2,
-    background: theme.palette.panelBackground.default,
+    background: articleBackground(theme),
     ...theme.typography.body2,
     ...theme.typography.postStyle,
   },
