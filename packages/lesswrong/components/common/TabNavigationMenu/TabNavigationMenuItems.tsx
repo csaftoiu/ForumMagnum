@@ -11,6 +11,7 @@ import { AboutQuestionIcon } from '../../icons/aboutQuestionIcon';
 
 import TabNavigationDivider from './TabNavigationDivider';
 import TabNavigationItem from './TabNavigationItem';
+import { OSAI_SITES, ROCKET_CHAT_LIVE } from '../../layout/OsaiSiteBrand';
 
 // OSAI Defenders: the forum and wiki only; LessWrong's library, events and
 // promotions are not part of this site.
@@ -36,6 +37,11 @@ const LessWrongMenuItems = () => <>
     icon={conceptsIcon}
     tooltip="The OSAI Defenders wiki: every page and topic."
   />
+  {/* The other OSAI Defense sites; on narrow screens the header has no room for them. */}
+  <TabNavigationDivider />
+  <TabNavigationItem id="osaiWebsite" title="Website" link={OSAI_SITES.website} subItem />
+  <TabNavigationItem id="osaiChat" title={ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"} link={OSAI_SITES.chat} subItem />
+  {ROCKET_CHAT_LIVE && <TabNavigationItem id="osaiRocket" title="Rocket.Chat" link={OSAI_SITES.rocket} subItem />}
 </>;
 
 const AlignmentForumMenuItems = () => <>

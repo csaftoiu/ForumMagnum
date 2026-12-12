@@ -579,7 +579,6 @@ const Header = ({
               </div>
               <div className={classNames(classes.title, classes.hideSmUp)}>
                 <OsaiLogo showWord={false} />
-                <OsaiSiteNav />
               </div>
               {rightHeaderItemsNode}
             </div>
