@@ -27,11 +27,19 @@ node -e '
     const url = new URL(process.env.PG_URL);
     if (url.protocol !== "postgresql:" && url.protocol !== "postgres:") process.exit(1);
     if (url.username || url.password || url.search || url.hash) process.exit(1);
+    if (process.env.FORUM_DB_MODE === "managed" &&
+        (process.env.FORUM_DB_SSH_HOST ||
+         !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?$/i.test(url.hostname) ||
+         url.pathname.length < 2)) process.exit(1);
     if (process.env.FORUM_DB_SSH_HOST && (url.hostname !== "127.0.0.1" || url.port !== "5432")) {
       process.exit(1);
     }
   } catch { process.exit(1); }
-' || { echo "Invalid credential-free PG_URL (SSH mode requires 127.0.0.1:5432)" >&2; exit 1; }
+' || { echo "Invalid database configuration (use a credential-free PG_URL and a hostname for managed TLS)" >&2; exit 1; }
+if [[ ${FORUM_DB_MODE:-} == managed ]]; then
+  export PGSSLMODE=verify-full NODE_TLS_REJECT_UNAUTHORIZED=1
+fi
+
 if [[ -n ${FORUM_DB_SSH_HOST:-} ]]; then
   : "${FORUM_DB_SSH_USER:?}" "${FORUM_DB_SSH_PORT:?}" "${FORUM_DB_SSH_REMOTE_PORT:?}"
   : "${FORUM_DB_SSH_KNOWN_HOSTS:?}" "${FORUM_DB_SSH_PRIVATE_KEY:?}"

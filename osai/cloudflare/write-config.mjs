@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const [publicOrigin, destination, ingressOrigin] = process.argv.slice(2);
+const [publicOrigin, destination, routing] = process.argv.slice(2);
 if (!publicOrigin || !destination || process.argv.length > 5) {
-  throw new Error("Usage: node write-config.mjs PUBLIC_ORIGIN DESTINATION [INGRESS_ORIGIN]");
+  throw new Error("Usage: node write-config.mjs PUBLIC_ORIGIN DESTINATION [INGRESS_ORIGIN | --custom-domain]");
 }
 
 const url = new URL(publicOrigin);
@@ -11,6 +11,14 @@ const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
 if (url.origin !== publicOrigin.replace(/\/$/, "") ||
     (url.protocol !== "https:" && !(loopback && url.protocol === "http:"))) {
   throw new Error("Specify an HTTPS origin or a loopback HTTP origin for local testing");
+}
+
+const customDomain = routing === "--custom-domain";
+const ingressOrigin = customDomain ? undefined : routing;
+if (customDomain && (url.protocol !== "https:" || url.port ||
+    !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?$/i.test(url.hostname) ||
+    url.hostname === "workers.dev" || url.hostname.endsWith(".workers.dev"))) {
+  throw new Error("Custom domain mode requires an HTTPS DNS hostname on its default port");
 }
 
 if (ingressOrigin) {
@@ -27,6 +35,11 @@ const resolvePath = (path) => fileURLToPath(new URL(path, import.meta.url));
 config.main = resolvePath(config.main);
 config.vars.OSAI_FORUM_URL = url.origin;
 if (ingressOrigin) config.vars.OSAI_FORUM_INGRESS_URL = ingressOrigin;
+if (customDomain) {
+  config.workers_dev = false;
+  config.routes = [{ pattern: url.hostname, custom_domain: true }];
+  config.vars.FORUM_DB_MODE = "managed";
+}
 for (const container of config.containers) {
   container.image = resolvePath(container.image);
   container.image_build_context = resolvePath(container.image_build_context);

@@ -5,7 +5,44 @@ Containers behind the `osai-forummagnum` Worker. Use a clean checkout of
 `origin/main` for a release. The existing Zapto deployment has its own release
 process.
 
-## Prepare a release
+## Serve the forum directly on a Cloudflare Custom Domain
+
+The forum hostname must belong to an active Cloudflare zone in the deploying
+account. Check for an existing DNS record or Worker binding on the hostname
+before authorizing the release. Cloudflare provisions the route and HTTPS
+certificate for the Custom Domain.
+
+Provision an isolated managed PostgreSQL database and apply its schema and
+initial public content import before starting the forum. The application does
+not run migrations at startup. Use the provider's direct PostgreSQL endpoint.
+The managed database secrets are:
+
+- `PG_URL` is a PostgreSQL URL with the provider's DNS hostname and database
+  name. Leave credentials and query parameters out of the URL.
+- `PGUSER` and `PGPASSWORD` hold the dedicated application role credentials.
+
+The image requires TLS and verifies the server's certificate chain and hostname
+against Node's trusted public CAs. It sets `PGSSLMODE=verify-full` for both
+readiness checks and the application pool. Put the database credentials and
+OAuth bindings in the mode-0600 release JSON outside the checkout. Omit
+`FORUM_DB_MODE`, `PGSSLMODE`, the SSH and proxy bindings, and the origin and OAuth
+mode variables from that file.
+
+Use the exact HTTPS custom origin in the OAuth callback registration and in the
+configuration generator. The generator publishes the Worker only on the custom
+hostname and sets `FORUM_DB_MODE=managed`.
+
+```sh
+cd osai/cloudflare
+npm ci
+node write-config.mjs "$PUBLIC_ORIGIN" "$PRIVATE_CONFIG_PATH" --custom-domain
+npm run deploy -- --config "$PRIVATE_CONFIG_PATH" --secrets-file "$PRIVATE_SECRETS_PATH"
+```
+
+Generate the config at a new path and use the authorized Wrangler profile for
+deployment. Prepare the dedicated Mattermost OAuth bindings described below.
+
+## Prepare a workers.dev or SSH-backed release
 
 1. Provision the isolated PostgreSQL database and dedicated, restricted SSH
    forward. See [database setup](db/README.md). Run the one-time schema bootstrap

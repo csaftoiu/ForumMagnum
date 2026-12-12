@@ -7,6 +7,7 @@ const containerEnvNames = [
   "PG_URL",
   "PGUSER",
   "PGPASSWORD",
+  "FORUM_DB_MODE",
   "FORUM_DB_SSH_PRIVATE_KEY",
   "FORUM_DB_SSH_KNOWN_HOSTS",
   "FORUM_DB_SSH_HOST",
@@ -172,7 +173,11 @@ export default {
     }
 
     const url = new URL(env.OSAI_FORUM_URL);
-    if (url.protocol === "https:" && !env.FORUM_DB_SSH_HOST) {
+    const managedDatabase = env.FORUM_DB_MODE === "managed";
+    const databaseConfigured = managedDatabase
+      ? !proxyOrigin && !env.FORUM_DB_SSH_HOST && env.PG_URL && env.PGUSER && env.PGPASSWORD
+      : env.FORUM_DB_SSH_HOST;
+    if (url.protocol === "https:" && !databaseConfigured) {
       return new Response("Forum temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
     }
     url.pathname = incoming.pathname;
