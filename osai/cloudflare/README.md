@@ -61,6 +61,7 @@ Run the bounded read-only burst during a quiet period.
 node probe.mjs "$PUBLIC_ORIGIN"
 ```
 
+Each replica is provisioned with 1 vCPU, 2048 MiB of memory, and 4000 MB of disk.
 The probe checks routing via `X-Forum-Replica`. Four concurrent dynamic requests
 fill a slot before routing opens another. Requests in excess of that target use
 the least busy slot after all three slots fill. Next.js static assets use the
