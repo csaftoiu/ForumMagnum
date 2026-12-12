@@ -14,7 +14,7 @@ export const OSAI_SITES = {
  * Set to true once the Rocket.Chat site is live: the nav then names the two
  * chats "Mattermost" and "Rocket.Chat". While false, no link to it is shown.
  */
-const ROCKET_CHAT_LIVE = false;
+const ROCKET_CHAT_LIVE = true;
 
 const styles = defineStyles('OsaiSiteBrand', (theme: ThemeType) => ({
   brand: {
