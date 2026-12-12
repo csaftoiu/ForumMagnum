@@ -72,6 +72,7 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE_STRING}|${CACHED_POST_RENDERER_USER_AGENT}`),
   productionBrowserSourceMaps: true,
   typedRoutes: true,
+  ...(process.env.NEXT_STANDALONE === "true" ? { output: "standalone" } : {}),
   outputFileTracingIncludes: {
     '/**': [
       './packages/lesswrong/server/research/sandbox/dist/supervisor.js',

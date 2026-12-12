@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.next
+**/.wrangler
+**/.env*
+**/.dev.vars*
+**/secrets
+excalidraw/dist
+public/excalidraw-assets
+packages/lesswrong/server/research/sandbox/dist

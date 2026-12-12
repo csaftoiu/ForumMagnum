@@ -1,0 +1,27 @@
+{
+  "name": "osai-forummagnum",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "containers": [{
+    "class_name": "ForumContainer",
+    "image": "./Dockerfile",
+    "image_build_context": "../..",
+    "instance_type": "standard-2",
+    "max_instances": 3
+  }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "FORUM_ROUTER", "class_name": "ForumRouter" },
+      { "name": "FORUM_CONTAINERS", "class_name": "ForumContainer" }
+    ]
+  },
+  "migrations": [{
+    "tag": "v1",
+    "new_sqlite_classes": ["ForumRouter", "ForumContainer"]
+  }],
+  "vars": {
+    "OSAI_SSO_DIRECT_OAUTH": "true"
+  }
+}

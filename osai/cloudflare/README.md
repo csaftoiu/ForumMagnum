@@ -1,0 +1,81 @@
+# ForumMagnum on Cloudflare
+
+This deployment runs the existing ForumMagnum Next.js server on Cloudflare
+Containers behind the `osai-forummagnum` Worker. Use a clean checkout of
+`origin/main` for a release. The existing Zapto deployment has its own release
+process.
+
+## Prepare a release
+
+1. Provision the isolated PostgreSQL database and dedicated, restricted SSH
+   forward. See [database setup](db/README.md). Run the one-time schema bootstrap
+   and initial public content import before starting the forum. The application
+   never runs schema migrations at startup. See [content sync](../sync/README.md).
+2. Choose the exact public HTTPS Worker origin. Provision a dedicated confidential
+   OAuth app in the existing Mattermost with
+   `<public-origin>/auth/osai/callback` as its exact callback. Keep the existing
+   Zapto registrations. Add the new OAuth client ID to the profile-sync plugin's
+   `ProfileClientIDs` allowlist, preserving the existing entries. Use the same
+   immutable administrator ID as the existing forum.
+3. Prepare the private JSON object of Worker secret bindings outside the checkout
+   with mode 0600. Set the following values:
+   - `PG_URL` is a credential-free URL with host `127.0.0.1`, port `5432`, and the
+     isolated database name. `PGUSER` and `PGPASSWORD` supply PostgreSQL credentials.
+   - `FORUM_DB_SSH_HOST`, `FORUM_DB_SSH_PORT`, `FORUM_DB_SSH_USER`,
+     `FORUM_DB_SSH_REMOTE_PORT`, `FORUM_DB_SSH_KNOWN_HOSTS`, and
+     `FORUM_DB_SSH_PRIVATE_KEY` configure the tunnel. Pin the verified SSH server
+     host key in known-hosts format for the configured SSH port.
+   - `OSAI_SSO_CLIENT_ID`, `OSAI_SSO_CLIENT_SECRET`, `OSAI_ADMIN_MM_ID`,
+     `OSAI_CHAT_URL`, `OSAI_CHAT_BACKEND_URL`, and `OSAI_WWW_URL` configure OAuth.
+     `OSAI_CHAT_BACKEND_URL` uses the public Mattermost HTTPS origin. Set
+     `OSAI_ROCKET_URL` only if that site should be an allowed return target.
+4. Generate the release config and deploy through the authorized Wrangler profile.
+   `OSAI_FORUM_URL` and `OSAI_SSO_DIRECT_OAUTH` are Wrangler config values. Keep them
+   out of the private JSON. The public origin is passed to the image build because
+   Next.js embeds public instance settings in its prerendered HTML. The image
+   checks that its configured runtime origin matches the build.
+
+```sh
+cd osai/cloudflare
+npm ci
+node write-config.mjs "$PUBLIC_ORIGIN" "$PRIVATE_CONFIG_PATH"
+npm run deploy -- --config "$PRIVATE_CONFIG_PATH" --secrets-file "$PRIVATE_SECRETS_PATH"
+```
+
+Generate the config at a new path. Wrangler needs a Docker daemon with Buildx
+and an authenticated Cloudflare account with Containers enabled. Deploying enables
+the public workers.dev URL. The Worker accepts only the generated origin.
+
+## Check the live release
+
+Request `/api/health`, check the homepage for the imported articles, and complete
+a Mattermost sign-in and logout with an authorized account. View the homepage
+and a post to verify the homepage canonical matches the Worker origin and each
+mirrored post retains its public source canonical. The public
+source category remains intact and the Cloudflare homepage includes personal
+blogs by default.
+
+Run the bounded read-only burst during a quiet period.
+
+```sh
+node probe.mjs "$PUBLIC_ORIGIN"
+```
+
+The probe checks routing via `X-Forum-Replica`. Four concurrent dynamic requests
+fill a slot before routing opens another. Requests in excess of that target use
+the least busy slot after all three slots fill. Next.js static assets use the
+first slot and do not influence scaling. Each replica stops after five minutes
+of inactivity. Verify shutdown and restart through the Cloudflare Containers
+dashboard. Five PostgreSQL connections per replica leave capacity for overlap
+during replacement. The shared database coordinates profile polling across
+replicas.
+
+Clients can retry safe reads after a cold-start 503. Investigate the result of a
+failed write before resubmitting it. The Worker forwards each write once.
+
+## Roll back
+
+Roll back or disable the Worker in Cloudflare. Preserve the isolated database
+and importer checkpoint. If removing the dedicated integration, remove only its
+client ID from the Mattermost profile allowlist and revoke only its OAuth app
+and Worker bindings. Leave incumbent OAuth registrations in place.

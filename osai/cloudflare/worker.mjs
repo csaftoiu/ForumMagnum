@@ -1,0 +1,170 @@
+import { Container, getContainer } from "@cloudflare/containers";
+import { DurableObject } from "cloudflare:workers";
+
+const slots = [0, 1, 2];
+const targetConcurrency = 4;
+const containerEnvNames = [
+  "PG_URL",
+  "PGUSER",
+  "PGPASSWORD",
+  "FORUM_DB_SSH_PRIVATE_KEY",
+  "FORUM_DB_SSH_KNOWN_HOSTS",
+  "FORUM_DB_SSH_HOST",
+  "FORUM_DB_SSH_PORT",
+  "FORUM_DB_SSH_USER",
+  "FORUM_DB_SSH_REMOTE_PORT",
+  "OSAI_SSO_CLIENT_ID",
+  "OSAI_SSO_CLIENT_SECRET",
+  "OSAI_SSO_DIRECT_OAUTH",
+  "OSAI_ADMIN_MM_ID",
+  "OSAI_CHAT_URL",
+  "OSAI_CHAT_BACKEND_URL",
+  "OSAI_FORUM_URL",
+  "OSAI_WWW_URL",
+  "OSAI_ROCKET_URL",
+];
+
+export class ForumContainer extends Container {
+  defaultPort = 3000;
+  sleepAfter = "5m";
+  enableInternet = true;
+  pingEndpoint = "localhost/api/health";
+  envVars = {
+    ...Object.fromEntries(containerEnvNames
+      .filter((name) => typeof this.env[name] === "string")
+      .map((name) => [name, this.env[name]])),
+    PG_MAX_CONNECTIONS: "5",
+  };
+  starting;
+
+  async startApp() {
+    await this.startAndWaitForPorts(this.defaultPort, {
+      instanceGetTimeoutMS: 30000,
+      portReadyTimeoutMS: 60000,
+    });
+    const port = this.ctx.container.getTcpPort(this.defaultPort);
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      try {
+        const response = await port.fetch(`http://${this.pingEndpoint}`, { signal: AbortSignal.timeout(1000) });
+        await response.body?.cancel();
+        if (response.ok) return;
+      } catch {
+        // The socket may open before the app answers health checks.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    await this.destroy();
+    throw new Error("Forum did not pass its startup health check");
+  }
+
+  async fetch(request) {
+    if (this.starting || !this.ctx.container.running || (await this.getState()).status !== "healthy") {
+      this.starting ??= this.startApp().finally(() => { this.starting = undefined; });
+      await this.starting;
+    }
+    return this.containerFetch(request, this.defaultPort);
+  }
+}
+
+function holdResponse(response, release) {
+  if (!response.body) {
+    release();
+    return response;
+  }
+
+  const reader = response.body.getReader();
+  const body = new ReadableStream({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          release();
+          controller.close();
+        } else {
+          controller.enqueue(value);
+        }
+      } catch (error) {
+        release();
+        controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      try {
+        await reader.cancel(reason);
+      } finally {
+        release();
+      }
+    },
+  });
+  return new Response(body, response);
+}
+
+export class ForumRouter extends DurableObject {
+  inFlight = slots.map(() => 0);
+
+  async fetch(request) {
+    const { pathname } = new URL(request.url);
+    const isStatic = pathname.startsWith("/_next/static/");
+    const slot = isStatic
+      ? 0
+      : slots.find((index) => this.inFlight[index] < targetConcurrency)
+        ?? slots.reduce((best, index) => this.inFlight[index] < this.inFlight[best] ? index : best);
+
+    if (!isStatic) this.inFlight[slot]++;
+    let released = isStatic;
+    const release = () => {
+      if (!released) {
+        released = true;
+        this.inFlight[slot]--;
+      }
+    };
+
+    try {
+      const container = getContainer(this.env.FORUM_CONTAINERS, `forum-${slot}`);
+      const result = await container.fetch(request);
+      if (result.status >= 500) {
+        await result.body?.cancel();
+        release();
+        return new Response("Forum temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
+      }
+      const headers = new Headers(result.headers);
+      headers.set("X-Forum-Replica", String(slot + 1));
+      if (result.webSocket) {
+        release();
+        return new Response(null, { status: 101, headers, webSocket: result.webSocket });
+      }
+      const response = isStatic ? result : holdResponse(result, release);
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    } catch {
+      release();
+      return new Response("Forum temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
+    }
+  }
+}
+
+export default {
+  fetch(request, env) {
+    const url = new URL(request.url);
+    if (!env.OSAI_FORUM_URL || url.origin !== new URL(env.OSAI_FORUM_URL).origin) {
+      return new Response("Forum origin is unavailable", { status: 421 });
+    }
+
+    if (url.protocol === "https:" && !env.FORUM_DB_SSH_HOST) {
+      return new Response("Forum temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
+    }
+
+    const headers = new Headers(request.headers);
+    headers.delete("cf-container-target-port");
+    headers.delete("Forwarded");
+    headers.delete("X-Forwarded-For");
+    if (request.headers.has("CF-Connecting-IP")) {
+      headers.set("X-Forwarded-For", request.headers.get("CF-Connecting-IP"));
+    }
+    headers.set("X-Forwarded-Host", url.host);
+    headers.set("X-Forwarded-Proto", url.protocol.slice(0, -1));
+    headers.set("X-Forwarded-Port", url.port || (url.protocol === "https:" ? "443" : "80"));
+    const router = env.FORUM_ROUTER.getByName("forum", { locationHint: "weur" });
+    return router.fetch(new Request(request, { headers }));
+  },
+};

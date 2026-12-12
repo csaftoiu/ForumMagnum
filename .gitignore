@@ -141,3 +141,7 @@ acxMeetupImports/
 # Claude Code
 .claude
 .env*
+
+# Cloudflare local runtime and secret overrides
+**/.wrangler/
+/osai/cloudflare/.dev.vars*
