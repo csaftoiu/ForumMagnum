@@ -1,7 +1,7 @@
 import { connection, NextRequest, NextResponse } from "next/server";
 import { hashLoginToken } from "@/server/loginTokens";
 import { invalidateLoginToken } from "@/server/vulcan-lib/apollo-server/authentication";
-import { getOsaiSsoConfig, validateReturnUrl } from "@/server/osaiSso/osaiSso";
+import { getOsaiSsoConfig, PENDING_COOKIE, PENDING_COOKIE_PATH, validateReturnUrl } from "@/server/osaiSso/osaiSso";
 
 const loginTokenCookieNames = ["meteor_login_token", "loginToken"];
 
@@ -24,6 +24,10 @@ export async function GET(request: NextRequest) {
     if (request.cookies.has(cookieName)) {
       response.cookies.set(cookieName, "", { path: "/", maxAge: 0 });
     }
+  }
+  // A sign-in abandoned part-way leaves this; it is scoped to /auth/osai.
+  if (request.cookies.has(PENDING_COOKIE)) {
+    response.cookies.set(PENDING_COOKIE, "", { path: PENDING_COOKIE_PATH, maxAge: 0 });
   }
   return response;
 }
