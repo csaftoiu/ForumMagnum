@@ -125,22 +125,30 @@ def import_rows(cursor, posts, comments, tags):
         date = item.get("date")
         timestamp = date or datetime.now(timezone.utc).isoformat()
         dates = {"createdAt": timestamp, "editedAt": timestamp}
+        word_count = len(item["body"].split())
         save(
             "Revisions", initial=None if date else dates, _id=revision_id,
             documentId=item["id"], collectionName=table, fieldName=field,
             **(dates if date else {}), version="1.0.0", updateType="initial",
             userId=user_id, draft=False, originalContents=Jsonb({"type": "ckEditorMarkup", "data": body}),
-            html=body, wordCount=len(item["body"].split()), changeMetrics=Jsonb({"added": len(item["body"]), "removed": 0}),
+            html=body, wordCount=word_count, changeMetrics=Jsonb({"added": len(item["body"]), "removed": 0}),
         )
-        return revision_id
+        if date is None:
+            cursor.execute('SELECT "editedAt" FROM public."Revisions" WHERE _id = %s', (revision_id,))
+            date = cursor.fetchone()[0].astimezone(timezone.utc).isoformat()
+        return revision_id, Jsonb({
+            "html": body, "editedAt": date, "userId": user_id, "version": "1.0.0",
+            "wordCount": word_count,
+        })
 
     for item in tags:
-        latest = revision("Tags", item, field="description")
+        latest, description = revision("Tags", item, field="description")
         save("Tags", _id=item["id"], slug=item["slug"], name=item["title"],
-             wikiOnly=item["wiki_only"], needsReview=False, description_latest=latest)
+             wikiOnly=item["wiki_only"], needsReview=False, description_latest=latest,
+             description=description)
     for post in posts:
         user_id = save_author(post["author"])
-        latest = revision("Posts", post, user_id)
+        latest, _ = revision("Posts", post, user_id)
         save(
             "Posts", initial={"lastCommentedAt": post["date"], "baseScore": post["karma"],
                               "maxBaseScore": post["karma"], "score": post["karma"]},
@@ -170,14 +178,14 @@ def import_rows(cursor, posts, comments, tags):
         item["ancestors"] = ancestors
     for item in sorted(comments, key=lambda row: len(row["ancestors"])):
         user_id = save_author(item["author"])
-        latest = revision("Comments", item, user_id)
+        latest, contents = revision("Comments", item, user_id)
         ancestors = item["ancestors"]
         result = save(
             "Comments", initial={"baseScore": item["karma"], "score": item["karma"]},
             _id=item["id"], postId=item["post"], parentCommentId=item["parent"],
             topLevelCommentId=ancestors[-1] if ancestors else None, userId=user_id,
             postedAt=item["date"], createdAt=item["date"], contents_latest=latest,
-            shortform=item["shortform"],
+            shortform=item["shortform"], contents=contents,
         )
         if result == "inserted":
             # Use deltas so public imports preserve locally posted comments and counts.

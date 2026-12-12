@@ -96,6 +96,10 @@ class DatabaseTest(unittest.TestCase):
                     (POST,),
                 )
                 self.assertEqual(cursor.fetchone(), (2, 1, None))
+                cursor.execute("""SELECT contents->>'html' FROM public."Comments" WHERE _id = %s""", (REPLY,))
+                self.assertIn("Reply", cursor.fetchone()[0])
+                cursor.execute("""SELECT description->>'html' FROM public."Tags" WHERE _id = %s""", (TAG,))
+                self.assertIn("Wiki text", cursor.fetchone()[0])
                 post["body"] = "Source article revised."
                 self.assertEqual(import_rows(cursor, [post], replies, [wiki]), {"unchanged": 8, "updated": 1})
                 cursor.execute('UPDATE public."Posts" SET title = %s WHERE _id = %s', ("Local title", POST))

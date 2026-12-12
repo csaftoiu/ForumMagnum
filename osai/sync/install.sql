@@ -16,6 +16,12 @@ CREATE TABLE IF NOT EXISTS osai_sync.owned (
     PRIMARY KEY (collection, id)
 );
 
+-- Extend the ledger snapshots from the pre-browser bench import. The writer
+-- checks that the actual extra field is still NULL before populating it.
+UPDATE osai_sync.owned SET state = state || '[null]'::jsonb
+WHERE (collection = 'Comments' AND jsonb_array_length(state) = 9)
+   OR (collection = 'Tags' AND jsonb_array_length(state) = 6);
+
 GRANT USAGE ON SCHEMA public, osai_sync TO osai_cf_import;
 GRANT SELECT, INSERT ON osai_sync.owned TO osai_cf_import;
 GRANT UPDATE (state) ON osai_sync.owned TO osai_cf_import;
@@ -37,17 +43,17 @@ GRANT UPDATE (slug, title, "userId", "postedAt", "createdAt", status, "isFuture"
     ON public."Posts" TO osai_cf_import;
 
 GRANT SELECT (_id, "postId", "parentCommentId", "topLevelCommentId", "userId", "postedAt", "createdAt",
-    contents_latest, shortform, "directChildrenCount", "descendentCount", "lastSubthreadActivity")
+    contents_latest, shortform, contents, "directChildrenCount", "descendentCount", "lastSubthreadActivity")
     ON public."Comments" TO osai_cf_import;
 GRANT INSERT (_id, "postId", "parentCommentId", "topLevelCommentId", "userId", "postedAt", "createdAt",
-    contents_latest, shortform, "baseScore", score) ON public."Comments" TO osai_cf_import;
+    contents_latest, shortform, contents, "baseScore", score) ON public."Comments" TO osai_cf_import;
 GRANT UPDATE ("postId", "parentCommentId", "topLevelCommentId", "userId", "postedAt", "createdAt",
-    contents_latest, shortform, "directChildrenCount", "descendentCount", "lastSubthreadActivity")
+    contents_latest, shortform, contents, "directChildrenCount", "descendentCount", "lastSubthreadActivity")
     ON public."Comments" TO osai_cf_import;
 
-GRANT SELECT (_id, slug, name, "wikiOnly", "needsReview", description_latest) ON public."Tags" TO osai_cf_import;
-GRANT INSERT (_id, slug, name, "wikiOnly", "needsReview", description_latest) ON public."Tags" TO osai_cf_import;
-GRANT UPDATE (slug, name, "wikiOnly", "needsReview", description_latest) ON public."Tags" TO osai_cf_import;
+GRANT SELECT (_id, slug, name, "wikiOnly", "needsReview", description_latest, description) ON public."Tags" TO osai_cf_import;
+GRANT INSERT (_id, slug, name, "wikiOnly", "needsReview", description_latest, description) ON public."Tags" TO osai_cf_import;
+GRANT UPDATE (slug, name, "wikiOnly", "needsReview", description_latest, description) ON public."Tags" TO osai_cf_import;
 
 GRANT SELECT (_id, "documentId", "collectionName", "fieldName", "createdAt", "editedAt", version,
     "updateType", "userId", draft, "originalContents", html, "wordCount", "changeMetrics")
