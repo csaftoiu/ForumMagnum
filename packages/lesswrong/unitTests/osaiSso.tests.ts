@@ -15,6 +15,7 @@ const config = {
   chatBackendUrl: "http://127.0.0.1:8872",
   forumUrl: "https://forum.example",
   wwwUrl: "https://www.example:8443",
+  rocketUrl: null as string | null,
 };
 
 describe("validateReturnUrl", () => {
@@ -31,6 +32,10 @@ describe("validateReturnUrl", () => {
     ]) {
       expect(validateReturnUrl(bad, config)).toBe("https://forum.example/");
     }
+  });
+  test("accepts the optional fourth site only when configured", () => {
+    expect(validateReturnUrl("https://rocket.example/home", config)).toBe("https://forum.example/");
+    expect(validateReturnUrl("https://rocket.example/home", { ...config, rocketUrl: "https://rocket.example" })).toBe("https://rocket.example/home");
   });
 });
 

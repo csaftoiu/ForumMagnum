@@ -2,12 +2,19 @@ import React from 'react';
 import { defineStyles, useStyles } from '../hooks/useStyles';
 import { Link } from '../../lib/reactRouterWrapper';
 
-/** The three OSAI Defense sites, linked the same way on each of them. */
+/** The OSAI Defense sites, linked the same way on each of them. */
 export const OSAI_SITES = {
   website: "https://osai-defense.zapto.org",
   forum: "https://osai-defenders.zapto.org",
   chat: "https://osai-defense-chat.zapto.org",
+  rocket: "https://osai-defense-rocket.zapto.org",
 };
+
+/**
+ * Set to true once the Rocket.Chat site is live: the nav then names the two
+ * chats "Mattermost" and "Rocket.Chat". While false, no link to it is shown.
+ */
+const ROCKET_CHAT_LIVE = false;
 
 const styles = defineStyles('OsaiSiteBrand', (theme: ThemeType) => ({
   brand: {
@@ -81,6 +88,7 @@ export const OsaiSiteNav = ({ className }: { className?: string }) => {
   return <nav className={`${classes.nav} ${className ?? ""}`} aria-label="OSAI Defense sites">
     <a className={classes.navLink} href={OSAI_SITES.website}>Website</a>
     <a className={`${classes.navLink} ${classes.current}`} href={OSAI_SITES.forum} aria-current="page">Forum &amp; Wiki</a>
-    <a className={classes.navLink} href={OSAI_SITES.chat}>Chat</a>
+    <a className={classes.navLink} href={OSAI_SITES.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
+    {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={OSAI_SITES.rocket}>Rocket.Chat</a>}
   </nav>;
 }

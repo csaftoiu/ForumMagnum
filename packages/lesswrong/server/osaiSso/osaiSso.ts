@@ -32,6 +32,8 @@ export function getOsaiSsoConfig() {
     chatBackendUrl: requiredEnv("OSAI_CHAT_BACKEND_URL").replace(/\/+$/, ""),
     forumUrl: origin(requiredEnv("OSAI_FORUM_URL")),
     wwwUrl: origin(requiredEnv("OSAI_WWW_URL")),
+    // Optional fourth site (Rocket.Chat): accepted as a return target once set.
+    rocketUrl: process.env.OSAI_ROCKET_URL ? origin(process.env.OSAI_ROCKET_URL) : null,
   };
 }
 type OsaiSsoConfig = ReturnType<typeof getOsaiSsoConfig>;
@@ -54,7 +56,7 @@ export function validateReturnUrl(raw: string | null | undefined, config: OsaiSs
   } catch {
     return fallback;
   }
-  const allowed = [config.forumUrl, config.wwwUrl, config.chatUrl];
+  const allowed = [config.forumUrl, config.wwwUrl, config.chatUrl, config.rocketUrl].filter(Boolean);
   if (parsed.username || parsed.password || !allowed.includes(parsed.origin)) {
     return fallback;
   }
