@@ -7,6 +7,11 @@ import { getOsaiSsoConfig, useDirectOsaiOAuth } from '@/server/osaiSso/osaiSso';
 export async function GET(request: NextRequest) {
   await connection(); // per-request only: never prerendered at build time
   const config = getOsaiSsoConfig();
+  if (config.authUrl) {
+    const target = new URL("/sso/signout", config.authUrl);
+    target.searchParams.set("return", `${config.forumUrl}/`);
+    return endOsaiForumSession(request, target.href);
+  }
   if (useDirectOsaiOAuth()) {
     // The provider accepts its own origin as a return target and runs its
     // existing shared logout trip after we clear this origin's session.

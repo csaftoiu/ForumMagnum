@@ -11,7 +11,7 @@ process.
    forward. See [database setup](db/README.md). Run the one-time schema bootstrap
    and initial public content import before starting the forum. The application
    never runs schema migrations at startup. See [content sync](../sync/README.md).
-2. Choose the exact public HTTPS Worker origin. Provision a dedicated confidential
+2. Choose the exact public HTTPS forum origin. Provision a dedicated confidential
    OAuth app in the existing Mattermost with
    `<public-origin>/auth/osai/callback` as its exact callback. Keep the existing
    Zapto registrations. Add the new OAuth client ID to the profile-sync plugin's
@@ -29,6 +29,10 @@ process.
      `OSAI_CHAT_URL`, `OSAI_CHAT_BACKEND_URL`, and `OSAI_WWW_URL` configure OAuth.
      `OSAI_CHAT_BACKEND_URL` uses the public Mattermost HTTPS origin. Set
      `OSAI_ROCKET_URL` only if that site should be an allowed return target.
+     For the osaid.io sites set `OSAI_AUTH_URL=https://auth.osaid.io`. Mattermost
+     still serves OAuth authorization and back-channel API requests at
+     `https://mm.osaid.io`. The registered callback is
+     `https://forum.osaid.io/auth/osai/callback`.
 4. Generate the release config and deploy through the authorized Wrangler profile.
    `OSAI_FORUM_URL` and `OSAI_SSO_DIRECT_OAUTH` are Wrangler config values. Keep them
    out of the private JSON. The public origin is passed to the image build because
@@ -38,13 +42,33 @@ process.
 ```sh
 cd osai/cloudflare
 npm ci
-node write-config.mjs "$PUBLIC_ORIGIN" "$PRIVATE_CONFIG_PATH"
+node write-config.mjs "$PUBLIC_ORIGIN" "$PRIVATE_CONFIG_PATH" "${INGRESS_ORIGIN:-}"
 npm run deploy -- --config "$PRIVATE_CONFIG_PATH" --secrets-file "$PRIVATE_SECRETS_PATH"
 ```
 
 Generate the config at a new path. Wrangler needs a Docker daemon with Buildx
 and an authenticated Cloudflare account with Containers enabled. Deploying enables
-the public workers.dev URL. The Worker accepts only the generated origin.
+the workers.dev URL. With no ingress setting the Worker accepts only the
+configured public origin.
+
+## Serve forum.osaid.io through nginx
+
+Set `PUBLIC_ORIGIN=https://forum.osaid.io` and set `INGRESS_ORIGIN` to the exact
+HTTPS workers.dev origin for this Worker. Add a dedicated high-entropy
+`OSAI_FORUM_PROXY_TOKEN` to the private Worker bindings JSON. This token is
+separate from SSH and OAuth credentials. `OSAI_FORUM_INGRESS_URL` is generated
+from the non-secret ingress setting and belongs in the Wrangler config.
+
+Squarespace DNS points the forum hostname at the nginx host. Nginx terminates
+the forum certificate and connects to workers.dev with independently verified
+TLS, SNI and the exact configured upstream Host. In the forum vhost nginx
+overwrites `X-Osai-Forum-Proxy-Token` with the matching value from a private
+include and `X-Osai-Forum-Client-IP` with the actual client address. The Worker
+requires both headers and the correct upstream origin and strips the two
+headers before forwarding the request. Next receives only the public origin
+and the trusted client address. Preserve response cookies, redirects and
+streaming, and keep auth and authenticated responses out of proxy caches.
+Use the public forum origin for browser smoke tests.
 
 ## Check the live release
 

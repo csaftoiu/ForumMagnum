@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const [publicOrigin, destination] = process.argv.slice(2);
-if (!publicOrigin || !destination || process.argv.length !== 4) {
-  throw new Error("Usage: node write-config.mjs PUBLIC_ORIGIN DESTINATION");
+const [publicOrigin, destination, ingressOrigin] = process.argv.slice(2);
+if (!publicOrigin || !destination || process.argv.length > 5) {
+  throw new Error("Usage: node write-config.mjs PUBLIC_ORIGIN DESTINATION [INGRESS_ORIGIN]");
 }
 
 const url = new URL(publicOrigin);
@@ -13,10 +13,20 @@ if (url.origin !== publicOrigin.replace(/\/$/, "") ||
   throw new Error("Specify an HTTPS origin or a loopback HTTP origin for local testing");
 }
 
+if (ingressOrigin) {
+  const ingress = new URL(ingressOrigin);
+  if (ingress.origin !== ingressOrigin || ingress.protocol !== "https:" || ingress.port ||
+      !ingress.hostname.endsWith(".workers.dev") || ingress.origin === url.origin ||
+      url.protocol !== "https:") {
+    throw new Error("Proxy mode requires a distinct HTTPS workers.dev ingress origin");
+  }
+}
+
 const config = JSON.parse(readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8"));
 const resolvePath = (path) => fileURLToPath(new URL(path, import.meta.url));
 config.main = resolvePath(config.main);
 config.vars.OSAI_FORUM_URL = url.origin;
+if (ingressOrigin) config.vars.OSAI_FORUM_INGRESS_URL = ingressOrigin;
 for (const container of config.containers) {
   container.image = resolvePath(container.image);
   container.image_build_context = resolvePath(container.image_build_context);

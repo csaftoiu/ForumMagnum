@@ -22,19 +22,20 @@ export async function GET(request: NextRequest) {
     return new Response("Unknown destination", { status: 400 });
   }
   const returnUrl = validateReturnUrl(request.nextUrl.searchParams.get("return"), config);
-  if (useDirectOsaiOAuth() && (destination === "signin" || destination === "signup")) {
+  if (!config.authUrl && useDirectOsaiOAuth() && (destination === "signin" || destination === "signup")) {
     const target = new URL("/auth/osai/login", config.forumUrl);
     target.searchParams.set("return", returnUrl);
     if (destination === "signup") target.searchParams.set("signup", "1");
     return NextResponse.redirect(target, { headers: { "Cache-Control": "no-store" } });
   }
-  if (useDirectOsaiOAuth() && destination === "signout") {
+  if (!config.authUrl && useDirectOsaiOAuth() && destination === "signout") {
     return NextResponse.redirect(new URL("/logout", config.forumUrl), { headers: { "Cache-Control": "no-store" } });
   }
 
+  const browserOrigin = config.authUrl ?? config.chatUrl;
   const target = chatPath === "/sso/account"
-    ? `${config.chatUrl}${chatPath}`
-    : `${config.chatUrl}${chatPath}?return=${encodeURIComponent(returnUrl)}`;
+    ? `${browserOrigin}${chatPath}`
+    : `${browserOrigin}${chatPath}?return=${encodeURIComponent(returnUrl)}`;
   const response = NextResponse.redirect(target);
   response.headers.set("Cache-Control", "no-store");
   return response;

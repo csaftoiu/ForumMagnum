@@ -33,6 +33,7 @@ export function getOsaiSsoConfig() {
     clientId: requiredEnv("OSAI_SSO_CLIENT_ID"),
     clientSecret: requiredEnv("OSAI_SSO_CLIENT_SECRET"),
     adminMmId: requiredEnv("OSAI_ADMIN_MM_ID"),
+    authUrl: process.env.OSAI_AUTH_URL ? origin(process.env.OSAI_AUTH_URL) : null,
     chatUrl: origin(requiredEnv("OSAI_CHAT_URL")),
     chatBackendUrl: requiredEnv("OSAI_CHAT_BACKEND_URL").replace(/\/+$/, ""),
     forumUrl: origin(requiredEnv("OSAI_FORUM_URL")),

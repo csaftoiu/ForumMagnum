@@ -18,6 +18,7 @@ const containerEnvNames = [
   "OSAI_SSO_DIRECT_OAUTH",
   "OSAI_ADMIN_MM_ID",
   "OSAI_CHAT_URL",
+  "OSAI_AUTH_URL",
   "OSAI_CHAT_BACKEND_URL",
   "OSAI_FORUM_URL",
   "OSAI_WWW_URL",
@@ -143,28 +144,53 @@ export class ForumRouter extends DurableObject {
   }
 }
 
+const proxyTokenHeader = "X-Osai-Forum-Proxy-Token";
+const proxyClientIpHeader = "X-Osai-Forum-Client-IP";
+
+async function authenticateProxy(request, token) {
+  const supplied = request.headers.get(proxyTokenHeader);
+  if (!token || !supplied) return false;
+  const encoder = new TextEncoder();
+  const values = await Promise.all([supplied, token].map((value) =>
+    crypto.subtle.digest("SHA-256", encoder.encode(value))));
+  return crypto.subtle.timingSafeEqual(...values);
+}
+
 export default {
-  fetch(request, env) {
-    const url = new URL(request.url);
-    if (!env.OSAI_FORUM_URL || url.origin !== new URL(env.OSAI_FORUM_URL).origin) {
+  async fetch(request, env) {
+    const incoming = new URL(request.url);
+    const proxyOrigin = env.OSAI_FORUM_INGRESS_URL;
+    const clientIp = proxyOrigin
+      ? request.headers.get(proxyClientIpHeader)
+      : request.headers.get("CF-Connecting-IP");
+
+    if (!env.OSAI_FORUM_URL || incoming.origin !== (proxyOrigin || new URL(env.OSAI_FORUM_URL).origin)) {
       return new Response("Forum origin is unavailable", { status: 421 });
     }
+    if (proxyOrigin && (!clientIp || !(await authenticateProxy(request, env.OSAI_FORUM_PROXY_TOKEN)))) {
+      return new Response("Forum origin is unavailable", { status: 403 });
+    }
 
+    const url = new URL(env.OSAI_FORUM_URL);
     if (url.protocol === "https:" && !env.FORUM_DB_SSH_HOST) {
       return new Response("Forum temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
     }
+    url.pathname = incoming.pathname;
+    url.search = incoming.search;
 
     const headers = new Headers(request.headers);
-    headers.delete("cf-container-target-port");
-    headers.delete("Forwarded");
-    headers.delete("X-Forwarded-For");
-    if (request.headers.has("CF-Connecting-IP")) {
-      headers.set("X-Forwarded-For", request.headers.get("CF-Connecting-IP"));
+    for (const header of [
+      proxyTokenHeader, proxyClientIpHeader, "cf-container-target-port", "CF-Connecting-IP",
+      "Forwarded", "X-Forwarded-For", "X-Real-IP",
+    ]) {
+      headers.delete(header);
     }
+    if (clientIp) headers.set("X-Forwarded-For", clientIp);
+    headers.set("Host", url.host);
     headers.set("X-Forwarded-Host", url.host);
     headers.set("X-Forwarded-Proto", url.protocol.slice(0, -1));
     headers.set("X-Forwarded-Port", url.port || (url.protocol === "https:" ? "443" : "80"));
     const router = env.FORUM_ROUTER.getByName("forum", { locationHint: "weur" });
-    return router.fetch(new Request(request, { headers }));
+    return router.fetch(new Request(url, new Request(request, { headers })));
   },
 };

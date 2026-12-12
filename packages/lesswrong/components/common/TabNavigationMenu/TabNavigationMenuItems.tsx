@@ -11,40 +11,43 @@ import { AboutQuestionIcon } from '../../icons/aboutQuestionIcon';
 
 import TabNavigationDivider from './TabNavigationDivider';
 import TabNavigationItem from './TabNavigationItem';
-import { OSAI_SITES, ROCKET_CHAT_LIVE } from '../../layout/OsaiSiteBrand';
+import { getOsaiSites, ROCKET_CHAT_LIVE } from '../../layout/OsaiSiteBrand';
 import ForumIcon from '../ForumIcon';
 
 // OSAI Defenders: the forum and wiki only; LessWrong's library, events and
 // promotions are not part of this site.
-const LessWrongMenuItems = () => <>
-  <TabNavigationItem
-    id="home"
-    title="Home"
-    link="/"
-    icon={compassIcon}
-    tooltip="Latest posts and comments."
-  />
-  <TabNavigationItem
-    id="allPosts"
-    title="All Posts"
-    link="/allPosts"
-    icon={allPostsIcon}
-    tooltip="See all posts, filtered and sorted however you like."
-  />
-  <TabNavigationItem
-    id="concepts"
-    title="Wiki"
-    link={getAllTagsPath()}
-    icon={conceptsIcon}
-    tooltip="The OSAI Defenders wiki: every page and topic."
-  />
-  {/* The other OSAI Defense sites; on narrow screens the header has no room for them. */}
-  <TabNavigationDivider />
-  {/* Icons are required: the compact phone drawer shows icon items only. */}
-  <TabNavigationItem id="osaiWebsite" title="Website" link={OSAI_SITES.website} icon={<ForumIcon icon="Link" />} tooltip="OSAI Defense website" />
-  <TabNavigationItem id="osaiChat" title={ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"} link={OSAI_SITES.chat} icon={<ForumIcon icon="ChatBubbleLeftRight" />} tooltip="OSAI Defense chat (Mattermost)" />
-  {ROCKET_CHAT_LIVE && <TabNavigationItem id="osaiRocket" title="Rocket.Chat" link={OSAI_SITES.rocket} icon={<ForumIcon icon="Comment" />} tooltip="OSAI Defense chat (Rocket.Chat)" />}
-</>;
+const LessWrongMenuItems = () => {
+  const sites = getOsaiSites();
+  return <>
+    <TabNavigationItem
+      id="home"
+      title="Home"
+      link="/"
+      icon={compassIcon}
+      tooltip="Latest posts and comments."
+    />
+    <TabNavigationItem
+      id="allPosts"
+      title="All Posts"
+      link="/allPosts"
+      icon={allPostsIcon}
+      tooltip="See all posts, filtered and sorted however you like."
+    />
+    <TabNavigationItem
+      id="concepts"
+      title="Wiki"
+      link={getAllTagsPath()}
+      icon={conceptsIcon}
+      tooltip="The OSAI Defenders wiki: every page and topic."
+    />
+    {/* The other OSAI Defense sites; on narrow screens the header has no room for them. */}
+    <TabNavigationDivider />
+    {/* Icons are required: the compact phone drawer shows icon items only. */}
+    <TabNavigationItem id="osaiWebsite" title="Website" link={sites.website} icon={<ForumIcon icon="Link" />} tooltip="OSAI Defense website" />
+    <TabNavigationItem id="osaiChat" title={ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"} link={sites.chat} icon={<ForumIcon icon="ChatBubbleLeftRight" />} tooltip="OSAI Defense chat (Mattermost)" />
+    {ROCKET_CHAT_LIVE && <TabNavigationItem id="osaiRocket" title="Rocket.Chat" link={sites.rocket} icon={<ForumIcon icon="Comment" />} tooltip="OSAI Defense chat (Rocket.Chat)" />}
+  </>;
+};
 
 const AlignmentForumMenuItems = () => <>
   <TabNavigationItem

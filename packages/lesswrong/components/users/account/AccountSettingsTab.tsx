@@ -1,6 +1,6 @@
 import React from 'react';
 import { hasAccountDeletionFlow } from '@/lib/betas';
-import { OSAI_SITES } from '@/components/layout/OsaiSiteBrand';
+import { getOsaiSites } from '@/components/layout/OsaiSiteBrand';
 import SettingsSection from './SettingsSection';
 import ExplicitSaveTextSetting from './ExplicitSaveTextSetting';
 import type { SettingsTabProps } from './settingsTabTypes';
@@ -70,7 +70,7 @@ const AccountSettingsTab = ({
         {/* OSAI Defense: names come only from the chat; no rename field, no password reset. */}
         <div className={classes.osaiName}>
           Display name: <strong>{settings.displayName}</strong>.{" "}
-          Your username and display name come from your <a href={OSAI_SITES.chat}>OSAI Defense chat</a> profile; change them there.
+          Your username and display name come from your <a href={getOsaiSites().chat}>OSAI Defense chat</a> profile; change them there.
         </div>
 
         <ExplicitSaveTextSetting

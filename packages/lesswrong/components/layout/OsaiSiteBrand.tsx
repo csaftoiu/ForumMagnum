@@ -1,13 +1,23 @@
 import React from 'react';
 import { defineStyles, useStyles } from '../hooks/useStyles';
+import { siteUrlSetting } from '../../lib/instanceSettings';
 import { Link } from '../../lib/reactRouterWrapper';
 
 /** The OSAI Defense sites, linked the same way on each of them. */
-export const OSAI_SITES = {
+const zaptoSites = {
   website: "https://osai-defense.zapto.org",
   chat: "https://osai-defense-chat.zapto.org",
   rocket: "https://osai-defense-rocket.zapto.org",
 };
+
+export function getOsaiSites() {
+  const forumOrigin = new URL(siteUrlSetting.get("LessWrong")).origin;
+  return forumOrigin === "https://forum.osaid.io" ? {
+    website: "https://osaid.io",
+    chat: "https://mm.osaid.io",
+    rocket: "https://chat.osaid.io",
+  } : zaptoSites;
+}
 
 /**
  * Set to true once the Rocket.Chat site is live: the nav then names the two
@@ -84,10 +94,11 @@ export const OsaiLogo = ({ showWord = true }: { showWord?: boolean }) => {
 
 export const OsaiSiteNav = ({ className }: { className?: string }) => {
   const classes = useStyles(styles);
+  const sites = getOsaiSites();
   return <nav className={`${classes.nav} ${className ?? ""}`} aria-label="OSAI Defense sites">
-    <a className={classes.navLink} href={OSAI_SITES.website}>Website</a>
+    <a className={classes.navLink} href={sites.website}>Website</a>
     <Link className={`${classes.navLink} ${classes.current}`} to="/" aria-current="page">Forum &amp; Wiki</Link>
-    <a className={classes.navLink} href={OSAI_SITES.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
-    {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={OSAI_SITES.rocket}>Rocket.Chat</a>}
+    <a className={classes.navLink} href={sites.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
+    {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={sites.rocket}>Rocket.Chat</a>}
   </nav>;
 }
