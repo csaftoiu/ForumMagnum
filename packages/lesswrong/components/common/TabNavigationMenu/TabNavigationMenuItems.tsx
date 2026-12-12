@@ -12,6 +12,7 @@ import { AboutQuestionIcon } from '../../icons/aboutQuestionIcon';
 import TabNavigationDivider from './TabNavigationDivider';
 import TabNavigationItem from './TabNavigationItem';
 import { OSAI_SITES, ROCKET_CHAT_LIVE } from '../../layout/OsaiSiteBrand';
+import ForumIcon from '../ForumIcon';
 
 // OSAI Defenders: the forum and wiki only; LessWrong's library, events and
 // promotions are not part of this site.
@@ -39,9 +40,10 @@ const LessWrongMenuItems = () => <>
   />
   {/* The other OSAI Defense sites; on narrow screens the header has no room for them. */}
   <TabNavigationDivider />
-  <TabNavigationItem id="osaiWebsite" title="Website" link={OSAI_SITES.website} subItem />
-  <TabNavigationItem id="osaiChat" title={ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"} link={OSAI_SITES.chat} subItem />
-  {ROCKET_CHAT_LIVE && <TabNavigationItem id="osaiRocket" title="Rocket.Chat" link={OSAI_SITES.rocket} subItem />}
+  {/* Icons are required: the compact phone drawer shows icon items only. */}
+  <TabNavigationItem id="osaiWebsite" title="Website" link={OSAI_SITES.website} icon={<ForumIcon icon="Link" />} tooltip="OSAI Defense website" />
+  <TabNavigationItem id="osaiChat" title={ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"} link={OSAI_SITES.chat} icon={<ForumIcon icon="ChatBubbleLeftRight" />} tooltip="OSAI Defense chat (Mattermost)" />
+  {ROCKET_CHAT_LIVE && <TabNavigationItem id="osaiRocket" title="Rocket.Chat" link={OSAI_SITES.rocket} icon={<ForumIcon icon="Comment" />} tooltip="OSAI Defense chat (Rocket.Chat)" />}
 </>;
 
 const AlignmentForumMenuItems = () => <>
