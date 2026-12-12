@@ -1,5 +1,8 @@
 /*
- * Page background color. These classnames get set on the <body> tag in
+ * Page background color. OSAI Defense: every light-mode page uses the
+ * osaidefense.org ivory (#fbf8f1); white cards (paper) sit on it as on the website.
+ *
+ * Original note: These classnames get set on the <body> tag in
  * <PageBackgroundWrapper>. They currently have to be in this CSS rather than
  * in JSS styles because it's static-prerendered.
  *
@@ -12,18 +15,18 @@ body {
 }
 body.whiteBackground.theme-default {
   color-scheme: light only;
-  --page-background: white;
+  --page-background: #fbf8f1;
 }
 body.greyBackground.theme-default{
   color-scheme: light only;
-  --page-background: #f8f4ee;
+  --page-background: #fbf8f1;
 }
 body.creamBackground.theme-default {
   color-scheme: light only;
-  --page-background: #fcfbf8;
+  --page-background: #fbf8f1;
 }
 body.creamBackground.theme-default header {
-  background-color: rgba(252, 251, 248, 0.65) !important;
+  background-color: rgba(251, 248, 241, 0.92) !important;
 }
 body.whiteBackground.theme-dark {
   color-scheme: dark only;
@@ -42,16 +45,16 @@ body.creamBackground.theme-dark {
     color-scheme: light only;
   }
   body.whiteBackground.theme-auto {
-    --page-background: white;
+    --page-background: #fbf8f1;
   }
   body.greyBackground.theme-auto {
-    --page-background: #f8f4ee;
+    --page-background: #fbf8f1;
   }
   body.creamBackground.theme-auto {
-    --page-background: #fcfbf8;
+    --page-background: #fbf8f1;
   }
   body.creamBackground.theme-auto header {
-    background-color: rgba(252, 251, 248, 0.65) !important;
+    background-color: rgba(251, 248, 241, 0.92) !important;
   }
 }
 @media (prefers-color-scheme: dark) {

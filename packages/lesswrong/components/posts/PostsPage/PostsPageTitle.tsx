@@ -18,7 +18,8 @@ export const postPageTitleStyles = (theme: ThemeType) => ({
   marginTop: 0,
   marginLeft: 0,
   marginBottom: 0,
-  color: theme.palette.text.primary,
+  color: theme.palette.text.osaiHeading,
+  fontWeight: 700,
   textWrap: "balance",
   [breakpoints.down('sm')]: {
     fontSize: '3.5rem',

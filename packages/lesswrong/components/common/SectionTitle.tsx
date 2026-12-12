@@ -10,6 +10,7 @@ import { breakpoints } from '@/lib/breakpoints';
 export const sectionTitleStyle = (theme: ThemeType) => ({
   margin: 0,
   ...theme.typography.headerStyle,
+  color: theme.palette.text.osaiHeading,
   fontSize: "2.3rem",
 });
 

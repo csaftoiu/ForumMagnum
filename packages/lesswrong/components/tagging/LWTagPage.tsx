@@ -148,10 +148,11 @@ const styles = defineStyles("LWTagPage", (theme: ThemeType) => ({
   },
   title: {
     ...theme.typography["display3"],
-    ...theme.typography["commentStyle"],
+    ...theme.typography.headerStyle,
+    color: theme.palette.text.osaiHeading,
     marginTop: 4,
     marginBottom: 12,
-    fontWeight: 600,
+    fontWeight: 700,
     lineHeight: 1.05,
     [breakpoints.down('sm')]: {
       fontSize: '27px',

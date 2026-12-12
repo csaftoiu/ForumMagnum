@@ -198,6 +198,8 @@ export const defaultComponentPalette = (dark: boolean, isAF: boolean) => ({
     notificationLabel: greyAlpha(.66),
     eventType: "#c0a688",
     tooltipText: "#fff",
+    // OSAI Defense: headings in osaidefense.org navy (--navy-900) in light mode.
+    osaiHeading: "light-dark(#0a1730,rgba(255,255,255,0.87))",
     tooltipTextDim: "#c2c2c2",
     negativeKarmaRed: "#ff8a80",
     charsAdded: invertIfDarkModePreservingHue("#008800"),
