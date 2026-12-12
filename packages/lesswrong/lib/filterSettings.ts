@@ -1,5 +1,5 @@
 import type { ForumTypeString } from '@/lib/instanceSettings';
-import { defaultVisibilityTags } from './instanceSettings';
+import { defaultVisibilityTags, PublicInstanceSetting } from './instanceSettings';
 
 export interface FilterSettings {
   personalBlog: FilterMode,
@@ -25,9 +25,11 @@ export const getStandardFilterModes = (): FilterMode[] => {
 export const isCustomFilterMode = (mode: string|number) =>
   !getStandardFilterModes().includes(mode as FilterMode);
 
+const personalBlogDefaultFilterMode = new PublicInstanceSetting<FilterMode>("personalBlogDefaultFilterMode", "Hidden", "optional");
+
 export const getDefaultFilterSettings = (forumType: ForumTypeString): FilterSettings => {
   return {
-    personalBlog: "Hidden",
+    personalBlog: personalBlogDefaultFilterMode.get(forumType),
     // Default visibility tags are always set with "TagDefault" until the user
     // changes them. But the filter mode in default visibility tags is used as
     // that default. That way, if it gets updated, we don't need to run a
