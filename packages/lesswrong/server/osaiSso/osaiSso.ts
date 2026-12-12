@@ -144,17 +144,12 @@ interface MattermostMe {
   id: string;
   username: string;
   nickname?: string;
-  first_name?: string;
-  last_name?: string;
   delete_at: number;
 }
 
-/** Contract v1.1: nickname, else "first last", else username. */
+/** The chat nickname, else the username (same rule on all three sites). */
 function displayNameOf(me: MattermostMe): string {
-  const nickname = (me.nickname ?? "").trim();
-  if (nickname) return nickname;
-  const fullName = `${me.first_name ?? ""} ${me.last_name ?? ""}`.trim();
-  return fullName || me.username;
+  return (me.nickname ?? "").trim() || me.username;
 }
 
 /**
