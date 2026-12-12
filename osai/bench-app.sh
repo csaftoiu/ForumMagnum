@@ -4,7 +4,7 @@ set -euo pipefail
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
 cd /var/lib/osaiforum
 podman rm -f osai-bench-app >/dev/null 2>&1 || true
-podman run -d --pod osai-bench --name osai-bench-app \
+podman run -d --pod osai-bench --name osai-bench-app --log-driver k8s-file \
   -v "$PWD/bench/src:/app" -w /app \
   --env-file secrets/app.env --env-file secrets/bench-forum.env \
   -e OSAI_CHAT_BACKEND_URL="${OSAI_CHAT_BACKEND_URL_IN_POD:-http://169.254.1.3:18872}" \

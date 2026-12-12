@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation } from '../../lib/routeUtil';
 import { defineStyles, useStyles } from '../hooks/useStyles';
-import { osaiAccountHref } from './LoginForm';
+import { osaiAccountLinkProps } from './LoginForm';
 
 const styles = defineStyles('UsersAccountMenu', (theme: ThemeType) => ({
   root: {
@@ -30,10 +30,10 @@ export const LWUsersAccountMenu = () => {
   const back = `${location.pathname}${location.search}`;
   return (
     <div className={classes.root}>
-      <a data-testid="user-login-button" className={classes.userButton} href={osaiAccountHref("signin", back)}>
+      <a data-testid="user-login-button" className={classes.userButton} {...osaiAccountLinkProps("signin", back)}>
         Sign in
       </a>
-      <a data-testid="user-signup-button" className={`${classes.userButton} ${classes.signUp}`} href={osaiAccountHref("signup", back)}>
+      <a data-testid="user-signup-button" className={`${classes.userButton} ${classes.signUp}`} {...osaiAccountLinkProps("signup", back)}>
         Create account
       </a>
     </div>

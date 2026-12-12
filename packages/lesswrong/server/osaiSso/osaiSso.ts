@@ -7,7 +7,7 @@
 import crypto from "crypto";
 import { Users } from "@/server/collections/users/collection";
 import { createUser, updateUser } from "@/server/collections/users/mutations";
-import { createAnonymousContext } from "@/server/vulcan-lib/createContexts";
+import { createAdminContext, createAnonymousContext } from "@/server/vulcan-lib/createContexts";
 import { invalidateLoginTokensFor } from "@/server/vulcan-lib/apollo-server/authentication";
 import type { ForumTypeString } from "@/lib/instanceSettings";
 
@@ -219,7 +219,9 @@ async function syncUser(user: DbUser, profile: OsaiProfile, config: OsaiSsoConfi
   if (user.displayName !== profile.displayName) data.displayName = profile.displayName;
   if (!!user.isAdmin !== isAdmin) data.isAdmin = isAdmin;
   if (Object.keys(data).length === 0) return user;
-  return await updateUser({ selector: { _id: user._id }, data }, createAnonymousContext({ forumType }));
+  // Server-side write on the chat's authority: users cannot rename themselves
+  // here, so the self-service rename rate limit does not apply.
+  return await updateUser({ selector: { _id: user._id }, data }, createAdminContext({ forumType }));
 }
 
 /**

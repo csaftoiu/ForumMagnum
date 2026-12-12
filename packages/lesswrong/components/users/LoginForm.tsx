@@ -9,6 +9,21 @@ export function osaiAccountHref(to: "signin" | "signup" | "signout" | "account",
   return `/auth/osai/go?${params.toString()}`;
 }
 
+/**
+ * Link props that send the user to the chat for `to` and back to this exact
+ * page. The server render cannot know the #hash, so the href is refreshed from
+ * window.location at click time.
+ */
+export function osaiAccountLinkProps(to: "signin" | "signup", fallbackReturn: string) {
+  return {
+    href: osaiAccountHref(to, fallbackReturn),
+    onClick: (e: React.MouseEvent<HTMLAnchorElement>) => {
+      const { pathname, search, hash } = window.location;
+      e.currentTarget.href = osaiAccountHref(to, `${pathname}${search}${hash}`);
+    },
+  };
+}
+
 const styles = defineStyles('LoginForm', (theme: ThemeType) => ({
   root: {
     padding: 20,
@@ -64,8 +79,8 @@ const LoginForm = ({ returnTo }: {
     <p className={classes.intro}>
       One OSAI Defense account works on the website, the forum &amp; wiki and the chat.
     </p>
-    <a className={classes.primary} href={osaiAccountHref("signin", back)}>Sign in</a>
-    <a className={classes.secondary} href={osaiAccountHref("signup", back)}>Create account</a>
+    <a className={classes.primary} {...(returnTo ? { href: osaiAccountHref("signin", returnTo) } : osaiAccountLinkProps("signin", back))}>Sign in</a>
+    <a className={classes.secondary} {...(returnTo ? { href: osaiAccountHref("signup", returnTo) } : osaiAccountLinkProps("signup", back))}>Create account</a>
     <div className={classes.note}>Reading never needs an account.</div>
   </div>;
 }

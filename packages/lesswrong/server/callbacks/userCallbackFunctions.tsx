@@ -286,10 +286,8 @@ export async function updateDisplayName(data: UpdateUserDataInput, { oldDocument
     if (!data.displayName) {
       throw new Error("You must enter a display name");
     }
-    if (await Users.findOne({displayName: data.displayName})) {
-      throw new Error("This display name is already taken");
-    }
-
+    // OSAI Defense: display names come from chat nicknames, which need not be
+    // unique, so no uniqueness check here (usernames stay unique).
   }
   return data;
 }
