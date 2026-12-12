@@ -1,0 +1,19 @@
+[Unit]
+Description=Isolated PostgreSQL for Cloudflare ForumMagnum
+
+[Container]
+Image=docker.io/pgvector/pgvector@sha256:a5d6858530e7969de86f546e075b1abb7fb875d002a7b3053154576ab7811a1a
+ContainerName=osai-cf-postgres
+Network=host
+User=postgres
+NoNewPrivileges=true
+Volume=osai-cf-pgdata:/var/lib/postgresql/data
+Volume=./pg_hba.conf:/etc/forum-pg_hba.conf:ro
+Exec=postgres -c listen_addresses=127.0.0.1 -c port=15432 -c hba_file=/etc/forum-pg_hba.conf -c max_connections=35
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target
