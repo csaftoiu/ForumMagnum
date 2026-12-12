@@ -10,6 +10,7 @@ const styles = defineStyles('UsersAccountMenu', (theme: ThemeType) => ({
     gap: 8,
   },
   userButton: {
+    fontFamily: theme.typography.fontFamily,
     fontSize: '14px',
     fontWeight: 600,
     padding: '6px 10px',
