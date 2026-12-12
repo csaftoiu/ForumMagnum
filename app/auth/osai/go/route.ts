@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { getOsaiSsoConfig, validateReturnUrl } from "@/server/osaiSso/osaiSso";
 
 const chatPaths: Record<string, string> = {
@@ -14,6 +14,7 @@ const chatPaths: Record<string, string> = {
  * URL (which may be a path on this forum).
  */
 export async function GET(request: NextRequest) {
+  await connection(); // per-request only: never prerendered at build time
   const config = getOsaiSsoConfig();
   const chatPath = chatPaths[request.nextUrl.searchParams.get("to") ?? ""];
   if (!chatPath) {

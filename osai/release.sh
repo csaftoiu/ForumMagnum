@@ -30,7 +30,7 @@ prepare)
   done
   podman run --rm --name osai-release-build -v "$PWD/$tmp:/app" -w /app \
     -e NODE_ENV=production -e ENV_NAME=prodLw -e FORUM_TYPE=LessWrong -e NEXT_TELEMETRY_DISABLED=1 \
-    -e NODE_OPTIONS=--max_old_space_size=12000 --memory=16g --cpus=16 \
+    -e NODE_OPTIONS=--max_old_space_size=12000 --memory=48g --cpus=16 \
     docker.io/library/node:24.13.1-bookworm node_modules/.bin/next build > "releases/build-$sha.log" 2>&1 \
     || { tail -40 "releases/build-$sha.log"; exit 1; }
   [[ -z $(git -C "$tmp" status --porcelain) ]] || { echo "build changed tracked files" >&2; git -C "$tmp" status --porcelain >&2; exit 1; }

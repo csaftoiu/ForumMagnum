@@ -11,7 +11,7 @@ mkdir -p backups bench
 if [[ "${1:-}" == build ]]; then
   podman run --rm --name osai-bench-build -v "$PWD/bench/src:/app" -w /app \
     -e NODE_ENV=production -e ENV_NAME=prodLw -e FORUM_TYPE=LessWrong -e NEXT_TELEMETRY_DISABLED=1 \
-    -e NODE_OPTIONS=--max_old_space_size=12000 --memory=16g --cpus=16 \
+    -e NODE_OPTIONS=--max_old_space_size=12000 --memory=48g --cpus=16 \
     docker.io/library/node:24.13.1-bookworm node_modules/.bin/next build
 fi
 

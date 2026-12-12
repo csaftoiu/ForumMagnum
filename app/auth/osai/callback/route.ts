@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { getForumTypeForRequest } from "@/server/utils/requestUtil";
 import { createAndSetToken } from "@/server/vulcan-lib/apollo-server/authentication";
 import { userIsBanned } from "@/server/loginTokens";
@@ -12,6 +12,7 @@ import {
  * the visitor goes on to their return URL signed out (never a redirect loop).
  */
 export async function GET(request: NextRequest) {
+  await connection(); // per-request only: never prerendered at build time
   const config = getOsaiSsoConfig();
   const params = request.nextUrl.searchParams;
   const pending = unsealPending(request.cookies.get(PENDING_COOKIE)?.value, config);
