@@ -9,6 +9,7 @@ set -euo pipefail
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
 cd /var/lib/osaiforum
 quadlet=.config/containers/systemd/osai-app.container
+podlet=.config/containers/systemd/osai.pod
 
 case "${1:-}" in
 prepare)
@@ -46,11 +47,16 @@ switch)
   podman exec osai-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "backups/osai-$stamp-pre-$sha.dump"
   chmod 600 "backups/osai-$stamp-pre-$sha.dump"
   [[ -f $quadlet.pre-osai-sso ]] || cp -a "$quadlet" "$quadlet.pre-osai-sso"
+  [[ -f $podlet.pre-osai-sso ]] || cp -a "$podlet" "$podlet.pre-osai-sso"
   sed -i -E "s#^Volume=%h/[^:]*:/app#Volume=%h/releases/$sha:/app#" "$quadlet"
+  # The app reaches the chat's loopback-only backend through 169.254.1.3,
+  # which pasta maps to the host's loopback.
   grep -q '^EnvironmentFile=%h/secrets/sso.env' "$quadlet" || \
-    sed -i -E 's#^(EnvironmentFile=%h/secrets/app.env)$#\1\nEnvironmentFile=%h/secrets/sso.env#' "$quadlet"
+    sed -i -E 's#^(EnvironmentFile=%h/secrets/app.env)$#\1\nEnvironmentFile=%h/secrets/sso.env\nEnvironment=OSAI_CHAT_BACKEND_URL=http://169.254.1.3:8872#' "$quadlet"
+  grep -q '^Network=' "$podlet" || \
+    sed -i -E 's#^(PublishPort=127.0.0.1:8871:3000)$#\1\nNetwork=pasta:--map-host-loopback,169.254.1.3#' "$podlet"
   systemctl --user daemon-reload
-  systemctl --user restart osai-app.service
+  systemctl --user restart osai-pod.service
   for i in $(seq 120); do
     [[ $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8871/api/health || true) == 200 ]] && { echo "live on releases/$sha after ${i}s"; exit 0; }
     sleep 1
@@ -59,8 +65,9 @@ switch)
   ;;
 rollback)
   cp -a "$quadlet.pre-osai-sso" "$quadlet"
+  cp -a "$podlet.pre-osai-sso" "$podlet"
   systemctl --user daemon-reload
-  systemctl --user restart osai-app.service
+  systemctl --user restart osai-pod.service
   echo "rolled back to the pre-SSO unit"
   ;;
 *) echo "usage: $0 prepare | switch <sha> | rollback" >&2; exit 2;;

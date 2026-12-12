@@ -21,12 +21,15 @@ podman exec osai-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > 
 chmod 600 "backups/osai-$stamp.dump"
 ls -la "backups/osai-$stamp.dump"
 
+fresh=no
+podman volume exists osai-bench-pgdata || { podman volume create osai-bench-pgdata; fresh=yes; }
 if ! podman pod exists osai-bench; then
-  podman pod create --name osai-bench -p 127.0.0.1:18871:3000 --add-host host.containers.internal:host-gateway
-  podman volume exists osai-bench-pgdata || podman volume create osai-bench-pgdata
+  podman pod create --name osai-bench -p 127.0.0.1:18871:3000 --network pasta:--map-host-loopback,169.254.1.3
   podman run -d --pod osai-bench --name osai-bench-db --env-file secrets/db.env \
     -v osai-bench-pgdata:/var/lib/postgresql/data --memory=4g docker.io/pgvector/pgvector:0.8.1-pg15-bookworm
-  for i in $(seq 60); do podman exec osai-bench-db sh -c 'pg_isready -U "$POSTGRES_USER" -q' && break; sleep 1; done
+fi
+for i in $(seq 60); do podman exec osai-bench-db sh -c 'pg_isready -U "$POSTGRES_USER" -q' && break; sleep 1; done
+if [[ $fresh == yes ]]; then
   sleep 3
   podman exec -i osai-bench-db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' < "backups/osai-$stamp.dump"
 fi
