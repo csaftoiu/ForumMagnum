@@ -4,7 +4,7 @@ import { createAndSetToken } from "@/server/vulcan-lib/apollo-server/authenticat
 import { userIsBanned } from "@/server/loginTokens";
 import {
   constantTimeEquals, fetchProfileWithCode, getOsaiSsoConfig, PENDING_COOKIE, PENDING_COOKIE_PATH,
-  unsealPending, upsertUserFromProfile,
+  unsealPending, upsertUserFromProfile, useDirectOsaiOAuth,
 } from "@/server/osaiSso/osaiSso";
 
 /**
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
         }
       }
     } catch (e) {
-      failure = (e as Error).message;
+      failure = useDirectOsaiOAuth() ? "OAuth exchange or forum account setup failed" : (e as Error).message;
     }
   }
   if (failure) {
@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
 
   const response = NextResponse.redirect(returnUrl);
   response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
   response.cookies.set(PENDING_COOKIE, "", { path: PENDING_COOKIE_PATH, maxAge: 0, httpOnly: true, secure: true, sameSite: "lax" });
   return response;
 }

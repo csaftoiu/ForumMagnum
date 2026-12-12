@@ -1,5 +1,5 @@
 import { connection, NextRequest, NextResponse } from "next/server";
-import { getOsaiSsoConfig, validateReturnUrl } from "@/server/osaiSso/osaiSso";
+import { getOsaiSsoConfig, useDirectOsaiOAuth, validateReturnUrl } from "@/server/osaiSso/osaiSso";
 
 const chatPaths: Record<string, string> = {
   signin: "/sso/signin",
@@ -16,11 +16,22 @@ const chatPaths: Record<string, string> = {
 export async function GET(request: NextRequest) {
   await connection(); // per-request only: never prerendered at build time
   const config = getOsaiSsoConfig();
-  const chatPath = chatPaths[request.nextUrl.searchParams.get("to") ?? ""];
+  const destination = request.nextUrl.searchParams.get("to") ?? "";
+  const chatPath = Object.hasOwn(chatPaths, destination) ? chatPaths[destination] : undefined;
   if (!chatPath) {
     return new Response("Unknown destination", { status: 400 });
   }
   const returnUrl = validateReturnUrl(request.nextUrl.searchParams.get("return"), config);
+  if (useDirectOsaiOAuth() && (destination === "signin" || destination === "signup")) {
+    const target = new URL("/auth/osai/login", config.forumUrl);
+    target.searchParams.set("return", returnUrl);
+    if (destination === "signup") target.searchParams.set("signup", "1");
+    return NextResponse.redirect(target, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (useDirectOsaiOAuth() && destination === "signout") {
+    return NextResponse.redirect(new URL("/logout", config.forumUrl), { headers: { "Cache-Control": "no-store" } });
+  }
+
   const target = chatPath === "/sso/account"
     ? `${config.chatUrl}${chatPath}`
     : `${config.chatUrl}${chatPath}?return=${encodeURIComponent(returnUrl)}`;

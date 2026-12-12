@@ -1,11 +1,12 @@
 // Tests for the security-relevant pure parts of server/osaiSso/osaiSso.ts
 
+jest.mock("@/server/sql/sqlClient", () => ({}));
 jest.mock("@/server/collections/users/collection", () => ({ Users: {} }));
 jest.mock("@/server/collections/users/mutations", () => ({}));
 jest.mock("@/server/vulcan-lib/createContexts", () => ({}));
 jest.mock("@/server/vulcan-lib/apollo-server/authentication", () => ({}));
 
-import { newPendingSignIn, sealPending, unsealPending, validateReturnUrl } from "../server/osaiSso/osaiSso";
+import { authorizeUrl, newPendingSignIn, sealPending, signupUrl, unsealPending, validateReturnUrl } from "../server/osaiSso/osaiSso";
 
 const config = {
   clientId: "id",
@@ -48,4 +49,17 @@ describe("pending sign-in cookie", () => {
     expect(unsealPending(tampered, config)).toBeNull();
     expect(unsealPending(sealed, { ...config, clientSecret: "other" })).toBeNull();
   });
+});
+
+test("signup resumes the same authorization at Mattermost with the Workers callback", () => {
+  const authorize = authorizeUrl(config, "test-state", "test-challenge");
+  const signup = new URL(signupUrl(config, authorize));
+  expect(signup.origin).toBe(config.chatUrl);
+  expect(signup.pathname).toBe("/signup_user_complete");
+  const continuation = signup.searchParams.get("redirect_to")!;
+  expect(continuation).toMatch(/^\/oauth\/authorize\?/);
+  expect(new URL(continuation, config.chatUrl).href).toBe(authorize);
+  expect(new URL(authorize).searchParams.get("redirect_uri")).toBe(
+    "https://forum.example/auth/osai/callback",
+  );
 });

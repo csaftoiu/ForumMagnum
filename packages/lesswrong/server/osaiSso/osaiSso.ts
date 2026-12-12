@@ -9,7 +9,12 @@ import { Users } from "@/server/collections/users/collection";
 import { createUser, updateUser } from "@/server/collections/users/mutations";
 import { createAdminContext, createAnonymousContext } from "@/server/vulcan-lib/createContexts";
 import { invalidateLoginTokensFor } from "@/server/vulcan-lib/apollo-server/authentication";
+import { getSqlClientOrThrow } from "@/server/sql/sqlClient";
 import type { ForumTypeString } from "@/lib/instanceSettings";
+
+export function useDirectOsaiOAuth(): boolean {
+  return process.env.OSAI_SSO_DIRECT_OAUTH === "true";
+}
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -135,6 +140,13 @@ export function authorizeUrl(config: OsaiSsoConfig, state: string, challenge: st
   return `${config.chatUrl}/oauth/authorize?${params.toString()}`;
 }
 
+export function signupUrl(config: OsaiSsoConfig, authorize: string): string {
+  const authorizePage = new URL(authorize);
+  const target = new URL("/signup_user_complete", config.chatUrl);
+  target.searchParams.set("redirect_to", authorizePage.pathname + authorizePage.search);
+  return target.href;
+}
+
 export interface OsaiProfile {
   mmUserId: string;
   username: string;
@@ -236,26 +248,32 @@ export async function upsertUserFromProfile(profile: OsaiProfile, config: OsaiSs
   if (existing) {
     return await syncUser(existing, profile, config, forumType);
   }
-  await assertUsernameFree(profile.username, null);
-  return await createUser({
-    data: {
-      username: profile.username,
-      displayName: profile.displayName,
-      isAdmin: profile.mmUserId === config.adminMmId,
-      services: { osai: { id: profile.mmUserId } },
-    } as AnyBecauseTodo,
-  }, createAnonymousContext({ forumType }));
+  try {
+    await assertUsernameFree(profile.username, null);
+    return await createUser({
+      data: {
+        username: profile.username,
+        displayName: profile.displayName,
+        isAdmin: profile.mmUserId === config.adminMmId,
+        services: { osai: { id: profile.mmUserId } },
+      } as AnyBecauseTodo,
+    }, createAnonymousContext({ forumType }));
+  } catch (error) {
+    // Another replica may have created this identity since our first read.
+    const concurrentUser = await findByMmId(profile.mmUserId);
+    if (!concurrentUser) throw error;
+    return await syncUser(concurrentUser, profile, config, forumType);
+  }
 }
 
 let profileCursor = 0;
 
 /** Pull name/active changes from the chat and apply them to known accounts. */
-export async function syncProfilesFromChat(forumType: ForumTypeString): Promise<{ applied: number, cursor: number }> {
-  const config = getOsaiSsoConfig();
+async function pullProfiles(forumType: ForumTypeString, config: OsaiSsoConfig, cursor: number) {
   const basic = Buffer.from(`${config.clientId}:${config.clientSecret}`).toString("base64");
   const response = await fetch(
-    `${config.chatBackendUrl}/plugins/org.osaidefense.sso/api/v1/profiles?since=${profileCursor}`,
-    { headers: { Authorization: `Basic ${basic}`, Accept: "application/json" } },
+    `${config.chatBackendUrl}/plugins/org.osaidefense.sso/api/v1/profiles?since=${cursor}`,
+    { headers: { Authorization: `Basic ${basic}`, Accept: "application/json" }, signal: AbortSignal.timeout(15_000) },
   );
   if (!response.ok) {
     throw new Error(`OSAI SSO: profile sync failed with HTTP ${response.status}`);
@@ -285,6 +303,39 @@ export async function syncProfilesFromChat(forumType: ForumTypeString): Promise<
       console.error(`OSAI SSO: profile sync skipped forum user ${user._id}: ${(e as Error).message}`);
     }
   }
-  profileCursor = body.cursor;
-  return { applied, cursor: profileCursor };
+  return { applied, cursor: body.cursor };
+}
+
+/** Warm replicas share one poll and checkpoint. A sleeping forum runs no timer. */
+export async function syncProfilesFromChat(forumType: ForumTypeString, config: OsaiSsoConfig) {
+  if (!useDirectOsaiOAuth()) {
+    const result = await pullProfiles(forumType, config, profileCursor);
+    profileCursor = result.cursor;
+    return result;
+  }
+
+  const result = await getSqlClientOrThrow().tx(async (tx) => {
+    const { locked } = await tx.one<{ locked: boolean }>(`
+      SELECT pg_try_advisory_xact_lock(hashtext('forummagnum'), hashtext('osai-profile-sync')) AS locked
+    `);
+    if (!locked) return null;
+
+    const state = await tx.one<{ cursor: string, due: boolean }>(`
+      SELECT cursor::text AS cursor, "lastPolledAt" <= now() - interval '1 minute' AS due
+      FROM "OsaiProfileSyncState" WHERE singleton
+    `);
+    if (!state.due) return null;
+    await tx.none('UPDATE "OsaiProfileSyncState" SET "lastPolledAt" = now() WHERE singleton');
+    let profiles;
+    try {
+      profiles = await pullProfiles(forumType, config, Number(state.cursor));
+    } catch (error) {
+      // Checkpoint only a completed poll, but throttle provider retries as well.
+      return { error };
+    }
+    await tx.none('UPDATE "OsaiProfileSyncState" SET cursor = $1 WHERE singleton', [profiles.cursor]);
+    return profiles;
+  });
+  if (result && "error" in result) throw result.error;
+  return result;
 }

@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
   if (!constantTimeEquals(auth, `Bearer ${config.clientSecret}`)) {
     return new Response("Unauthorized", { status: 401 });
   }
-  const result = await syncProfilesFromChat(getForumTypeForRequest(request));
+  const result = await syncProfilesFromChat(getForumTypeForRequest(request), config);
+  if (!result) return new Response(null, { status: 204 });
   return NextResponse.json(result);
 }

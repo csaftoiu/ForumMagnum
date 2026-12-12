@@ -64,7 +64,10 @@ export async function createUser({ data }: CreateUserInput, context: ResolverCon
     props: callbackProps,
   });
 
-  data = await makeFirstUserAdminAndApproved(data, context);
+  // The Workers forum derives authority exclusively from the configured chat identity.
+  if (process.env.OSAI_SSO_DIRECT_OAUTH !== "true") {
+    data = await makeFirstUserAdminAndApproved(data, context);
+  }
 
   const dataWithId = { ...data, _id: documentId };
   const afterCreateProperties = await insertAndReturnCreateAfterProps(dataWithId, 'Users', callbackProps);

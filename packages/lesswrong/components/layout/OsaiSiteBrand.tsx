@@ -5,7 +5,6 @@ import { Link } from '../../lib/reactRouterWrapper';
 /** The OSAI Defense sites, linked the same way on each of them. */
 export const OSAI_SITES = {
   website: "https://osai-defense.zapto.org",
-  forum: "https://osai-defenders.zapto.org",
   chat: "https://osai-defense-chat.zapto.org",
   rocket: "https://osai-defense-rocket.zapto.org",
 };
@@ -87,7 +86,7 @@ export const OsaiSiteNav = ({ className }: { className?: string }) => {
   const classes = useStyles(styles);
   return <nav className={`${classes.nav} ${className ?? ""}`} aria-label="OSAI Defense sites">
     <a className={classes.navLink} href={OSAI_SITES.website}>Website</a>
-    <a className={`${classes.navLink} ${classes.current}`} href={OSAI_SITES.forum} aria-current="page">Forum &amp; Wiki</a>
+    <Link className={`${classes.navLink} ${classes.current}`} to="/" aria-current="page">Forum &amp; Wiki</Link>
     <a className={classes.navLink} href={OSAI_SITES.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
     {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={OSAI_SITES.rocket}>Rocket.Chat</a>}
   </nav>;
