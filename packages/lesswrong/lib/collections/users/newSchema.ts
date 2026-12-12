@@ -97,10 +97,6 @@ const ownsOrIsMod = (user: DbUser | null, document: any) => {
   return userOwns(user, document) || userIsAdmin(user) || (user?.groups?.includes("sunshineRegiment") ?? false);
 };
 
-const canUpdateName = (user: DbUser | null) => {
-  return userIsMemberOf(user, 'members');
-};
-
 const DEFAULT_NOTIFICATION_GRAPHQL_OPTIONS = {
   outputType: "JSON",
   canRead: [userOwns, "admins"],
@@ -389,7 +385,7 @@ const schema = {
     graphql: {
       outputType: "String",
       canRead: ["guests"],
-      canUpdate: ["admins"],
+      canUpdate: [],
       canCreate: ["members"],
       validation: {
         optional: true,
@@ -508,7 +504,8 @@ const schema = {
       outputType: "String!",
       canRead: ["guests"],
       // On the EA Forum name changing is rate limited in rateLimitCallbacks
-      canUpdate: ["sunshineRegiment", "admins", canUpdateName],
+      // OSAI Defense: names come from the chat (OSAI SSO) and are not edited here.
+      canUpdate: [],
       canCreate: ["sunshineRegiment", "admins"],
       onCreate: ({ document: user }) => {
         return user.displayName || createDisplayName(user);

@@ -129,6 +129,9 @@ export async function createAndSetToken(headers: Headers|undefined, user: DbUser
   return token
 }
 
+const osaiLocalAuthDisabled = true;
+const osaiLocalAuthMessage = "Sign in and create accounts through the OSAI Defense chat.";
+
 export const loginDataGraphQLTypeDefs = gql`
   type LoginReturnData {
     token: String
@@ -143,6 +146,8 @@ export const loginDataGraphQLTypeDefs = gql`
 
 export const loginDataGraphQLMutations = {
   async login(root: void, { username, password }: {username: string, password: string}, { headers, forumType }: ResolverContext) {
+    // OSAI Defense: accounts, sign-in and password resets belong to the chat (OSAI SSO).
+    if (osaiLocalAuthDisabled) throw new Error(osaiLocalAuthMessage);
     const result = await authenticateWithPassword(username, password);
     if (!result.success) {
       throw new Error(result.message);
@@ -173,6 +178,8 @@ export const loginDataGraphQLMutations = {
     }
   },
   async signup(root: void, args: AnyBecauseTodo, context: ResolverContext) {
+    // OSAI Defense: accounts, sign-in and password resets belong to the chat (OSAI SSO).
+    if (osaiLocalAuthDisabled) throw new Error(osaiLocalAuthMessage);
     const { email, username, password, subscribeToCurated, reCaptchaToken, abTestKey } = args;
     
     if (!email || !username || !password) throw Error("Email, Username and Password are all required for signup")
@@ -245,6 +252,8 @@ export const loginDataGraphQLMutations = {
     }
   },
   async resetPassword(root: void, { email }: {email: string}, context: ResolverContext) {
+    // OSAI Defense: accounts, sign-in and password resets belong to the chat (OSAI SSO).
+    if (osaiLocalAuthDisabled) throw new Error(osaiLocalAuthMessage);
     if (!email) throw Error("Email is required for resetting passwords")
     const user = await userFindOneByEmail(email)
     if (!user) throw Error("Can't find user with given email address")

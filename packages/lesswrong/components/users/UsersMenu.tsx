@@ -1,3 +1,4 @@
+import { osaiAccountHref } from "./LoginForm";
 import { useForumType } from '@/components/hooks/useForumType';
 import React, { MouseEvent, useContext } from 'react';
 import { Link } from '../../lib/reactRouterWrapper';
@@ -276,6 +277,11 @@ const UsersMenu = () => {
               to="/account?tab=settings-account"
               icon="Settings"
               iconClassName={classes.icon}
+            />
+            <DropdownItem
+              title="Name & OSAI account"
+              to={osaiAccountHref("account")}
+              rawLink
             />
 
             {currentUser.isAdmin && <DropdownItem

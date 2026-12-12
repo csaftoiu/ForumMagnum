@@ -1,60 +1,41 @@
-import React, { MouseEvent, useCallback, useState } from 'react';
-import Button from '@/lib/vendor/@material-ui/core/src/Button';
-import { useTracking } from '../../lib/analyticsEvents';
-import LWClickAwayListener from "../common/LWClickAwayListener";
-import LWPopper from "../common/LWPopper";
-import LoginForm from "./LoginForm";
-import { Paper } from '../widgets/Paper';
+import React from 'react';
+import { useLocation } from '../../lib/routeUtil';
 import { defineStyles, useStyles } from '../hooks/useStyles';
-import { isBlackBarTitle } from '../seasonal/petrovDay/petrov-day-story/petrovConsts';
+import { osaiAccountHref } from './LoginForm';
 
 const styles = defineStyles('UsersAccountMenu', (theme: ThemeType) => ({
   root: {
-    marginTop: 5,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
   },
   userButton: {
     fontSize: '14px',
-    fontWeight: 400,
-    opacity: .8,
-    color: isBlackBarTitle ? theme.palette.text.alwaysWhite : theme.palette.header.text,
+    fontWeight: 600,
+    padding: '6px 10px',
+    borderRadius: 6,
+    color: theme.palette.header.text,
+    whiteSpace: 'nowrap',
+  },
+  signUp: {
+    background: theme.palette.primary.main,
+    color: `${theme.palette.buttons.primaryDarkText} !important`,
   },
 }));
 
+/** Header links for visitors: sign in or create the shared OSAI Defense account. */
 export const LWUsersAccountMenu = () => {
   const classes = useStyles(styles);
-  const {captureEvent} = useTracking();
-  const [open, setOpen] = useState(false);
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-
-  const handleClick = useCallback((ev: MouseEvent) => {
-    ev.preventDefault();
-    captureEvent("loginButtonClicked", {open: true});
-    setOpen(true);
-    setAnchorEl(ev.currentTarget as HTMLElement);
-  }, [captureEvent]);
-
-  const handleRequestClose = useCallback(() => {
-    captureEvent("loginButtonClicked", {open: false});
-    setOpen(false);
-  }, [captureEvent]);
+  const { location } = useLocation();
+  const back = `${location.pathname}${location.search}`;
   return (
     <div className={classes.root}>
-      <Button data-testid="user-signup-button" onClick={handleClick}>
-        <span className={classes.userButton}>
-          Login
-        </span>
-      </Button>
-      <LWPopper
-        open={open}
-        anchorEl={anchorEl}
-        placement="bottom-end"
-      >
-        <LWClickAwayListener onClickAway={handleRequestClose}>
-          <Paper>
-            {open && <LoginForm autoFocus />}
-          </Paper>
-        </LWClickAwayListener>
-      </LWPopper>
+      <a data-testid="user-login-button" className={classes.userButton} href={osaiAccountHref("signin", back)}>
+        Sign in
+      </a>
+      <a data-testid="user-signup-button" className={`${classes.userButton} ${classes.signUp}`} href={osaiAccountHref("signup", back)}>
+        Create account
+      </a>
     </div>
   );
 }

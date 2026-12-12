@@ -22,6 +22,31 @@ function installUnhandledRejectionEventHandler() {
   }
 }
 
+// OSAI Defense SSO: every 60 s, pull name and active-state changes from the
+// chat (see app/api/osai/profile-sync). Goes through this server's own HTTP
+// route so it runs with the normal server setup.
+function startOsaiProfileSync() {
+  const secret = process.env.OSAI_SSO_CLIENT_SECRET;
+  if (!secret) {
+    throw new Error("OSAI SSO: environment variable OSAI_SSO_CLIENT_SECRET is not set");
+  }
+  const url = `http://127.0.0.1:${process.env.PORT || 3000}/api/osai/profile-sync`;
+  const run = async () => {
+    try {
+      const response = await fetch(url, { method: "POST", headers: { authorization: `Bearer ${secret}` } });
+      if (!response.ok) {
+        //eslint-disable-next-line no-console
+        console.error(`OSAI SSO: profile sync returned HTTP ${response.status}`);
+      }
+    } catch (e) {
+      //eslint-disable-next-line no-console
+      console.error(`OSAI SSO: profile sync request failed: ${e && e.message}`);
+    }
+  };
+  setTimeout(run, 15_000);
+  setInterval(run, 60_000);
+}
+
 export async function register() {
   installUnhandledRejectionEventHandler();
 
@@ -32,6 +57,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     await import('./sentry.server.config');
     process.setSourceMapsEnabled(true);
+    startOsaiProfileSync();
   }
 
   if (process.env.NEXT_RUNTIME === 'edge') {

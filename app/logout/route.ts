@@ -1,42 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { getSiteUrlFromReq } from '@/server/utils/getSiteUrl';
-import { hashLoginToken } from '@/server/loginTokens';
-import { invalidateLoginToken } from '@/server/vulcan-lib/apollo-server/authentication';
+import { getOsaiSsoConfig } from '@/server/osaiSso/osaiSso';
 
-const loginTokenCookieNames = ['meteor_login_token', 'loginToken'];
-
+// Signing out of the forum signs out of all three OSAI Defense sites: the chat
+// ends its own session and then visits each site's /auth/osai/logout.
 export async function GET(request: NextRequest) {
-  const cookieStore = await cookies();
-  const siteUrl = getSiteUrlFromReq(request);
-
-  // Revoke login tokens server-side, so that they can't be reused even if
-  // a copy of the cookie survives on the client
-  for (const cookieName of loginTokenCookieNames) {
-    const loginToken = cookieStore.get(cookieName)?.value;
-    if (loginToken) {
-      await invalidateLoginToken(hashLoginToken(loginToken));
-    }
-  }
-
-  // Clear authentication cookies
-  const cookiesToClear = [...loginTokenCookieNames, 'connect.sid'];
-
-  cookiesToClear.forEach(cookieName => {
-    // Check if cookie exists before trying to delete it
-    if (cookieStore.has(cookieName)) {
-      cookieStore.delete({
-        name: cookieName,
-        path: '/',
-      });
-    }
-  });
-
-  // Otherwise redirect to homepage
-  return NextResponse.redirect(new URL('/', siteUrl));
+  const config = getOsaiSsoConfig();
+  const target = `${config.chatUrl}/sso/signout?return=${encodeURIComponent(`${config.forumUrl}/`)}`;
+  const response = NextResponse.redirect(target);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }
 
-// Support POST method as well for forms that might use it
 export async function POST(request: NextRequest) {
   return GET(request);
 }
