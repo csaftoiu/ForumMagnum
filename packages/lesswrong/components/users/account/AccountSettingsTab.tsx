@@ -1,33 +1,18 @@
 import React from 'react';
-import { isFriendlyUI } from '@/themes/forumTheme';
 import { hasAccountDeletionFlow } from '@/lib/betas';
-import Button from '@/lib/vendor/@material-ui/core/src/Button';
+import { OSAI_SITES } from '@/components/layout/OsaiSiteBrand';
 import SettingsSection from './SettingsSection';
 import ExplicitSaveTextSetting from './ExplicitSaveTextSetting';
 import type { SettingsTabProps } from './settingsTabTypes';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
 
 const styles = defineStyles('AccountSettingsTab', (theme: ThemeType) => ({
-  resetButtonWrapper: {
+  osaiName: {
     padding: '12px 0',
-  },
-  resetButton: {
-    border: `1px solid ${theme.palette.greyAlpha(0.2)}`,
-    borderRadius: 6,
-    padding: '7px 16px',
     fontSize: 13,
     fontFamily: theme.typography.fontFamily,
-    fontWeight: 500,
     color: theme.palette.grey[700],
-    textTransform: 'none',
-    background: 'none',
-    cursor: 'pointer',
-    transition: 'border-color 0.15s ease, color 0.15s ease',
-    '&:hover': {
-      borderColor: theme.palette.greyAlpha(0.4),
-      color: theme.palette.grey[900],
-      background: theme.palette.greyAlpha(0.03),
-    },
+    lineHeight: 1.45,
   },
   deactivateWrapper: {
     padding: '12px 0',
@@ -65,8 +50,6 @@ interface AccountSettingsTabProps extends SettingsTabProps {
 const AccountSettingsTab = ({
   settings,
   updateSettings,
-  isCurrentUser,
-  requestPasswordReset,
   accountManagement,
 }: AccountSettingsTabProps) => {
   const classes = useStyles(styles);
@@ -84,14 +67,11 @@ const AccountSettingsTab = ({
   return (
     <div>
       <SettingsSection title="Basic Info">
-        {!isFriendlyUI() && (
-          <ExplicitSaveTextSetting
-            label="Display name"
-            description="The name shown on your posts and comments. Can only be changed a limited number of times."
-            value={settings.displayName}
-            onSave={(value) => updateSettings({ displayName: value })}
-          />
-        )}
+        {/* OSAI Defense: names come only from the chat; no rename field, no password reset. */}
+        <div className={classes.osaiName}>
+          Display name: <strong>{settings.displayName}</strong>.{" "}
+          Your username and display name come from your <a href={OSAI_SITES.chat}>OSAI Defense chat</a> profile; change them there.
+        </div>
 
         <ExplicitSaveTextSetting
           label="Email"
@@ -103,18 +83,6 @@ const AccountSettingsTab = ({
           onSave={(value) => updateSettings({ email: value })}
         />
       </SettingsSection>
-
-      {isCurrentUser && <SettingsSection title="Security">
-          <div className={classes.resetButtonWrapper}>
-            <Button
-              className={classes.resetButton}
-              onClick={requestPasswordReset}
-              disableRipple
-            >
-              Reset Password
-            </Button>
-          </div>
-        </SettingsSection>}
 
       {!hasAccountDeletionFlow() && (
         <SettingsSection title="Deactivate Account">
