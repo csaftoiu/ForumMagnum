@@ -18,8 +18,10 @@ import { getLegacyCreateCallbackProps, getLegacyUpdateCallbackProps, insertAndRe
 import gql from "graphql-tag";
 import cloneDeep from "lodash/cloneDeep";
 
+// OSAI Defense: accounts come only from the chat sign-in (server/osaiSso), which
+// calls createUser directly; nobody, admins included, creates users over GraphQL.
 function newCheck() {
-  return true;
+  return false;
 }
 
 function validateCommentNotificationFilter(filter: string | null | undefined) {

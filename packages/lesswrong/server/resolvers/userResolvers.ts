@@ -144,8 +144,14 @@ export const graphqlTypeDefs = gql`
 // for the merge's non-interruptible tail steps (karma recompute etc).
 const MERGE_ACCOUNTS_MUTATION_BUDGET_MS = 60 * 1000;
 
+const osaiNamesFromChatOnly = true;
+
 export const graphqlMutations = {
   async NewUserCompleteProfile(root: void, { username, email, subscribeToDigest, acceptedTos }: NewUserUpdates, context: ResolverContext) {
+    // OSAI Defense: usernames and display names come only from the chat.
+    if (osaiNamesFromChatOnly) {
+      throw new Error('Change your name in the OSAI Defense chat.')
+    }
     const { currentUser } = context;
     if (!currentUser) {
       throw new Error('Cannot change username without being logged in')
