@@ -85,10 +85,9 @@ const styles = defineStyles("PostsPagePostFooter", (theme: ThemeType) => ({
   }
 }));
 
-const PostsPagePostFooter = ({post, sequenceId, voteInHeader = false}: {
+const PostsPagePostFooter = ({post, sequenceId}: {
   post: PostsWithNavigation|PostsWithNavigationAndRevision|PostsListWithVotes,
   sequenceId: string|null,
-  voteInHeader?: boolean,
 }) => {
   const { isLW, forumType } = useForumType();
   const osai = siteThemeSetting.get(forumType) === "osai";
@@ -99,7 +98,7 @@ const PostsPagePostFooter = ({post, sequenceId, voteInHeader = false}: {
   const PostBottomSecondaryVotingComponent = postBottomSecondaryVotingComponents[votingSystemName]?.() ?? null;
 
   return <>
-    {showEndSeal && !voteInHeader && <OsaiPostVoteSeal post={post} />}
+    {showEndSeal && <OsaiPostVoteSeal post={post} />}
     {!post.shortform && !post.isEvent &&
       <SuspenseWrapper name="FooterTagList">
         <AnalyticsContext pageSectionContext="tagFooter">
@@ -112,7 +111,7 @@ const PostsPagePostFooter = ({post, sequenceId, voteInHeader = false}: {
     {!post.shortform && isLW &&
       <>
         <div className={classes.footerSection}>
-          {!voteInHeader && !showEndSeal && <div className={classNames(classes.voteBottom, classes.lwVote)}>
+          {!showEndSeal && <div className={classNames(classes.voteBottom, classes.lwVote)}>
             <AnalyticsContext pageSectionContext="lowerVoteButton">
               <PostsVote post={post} useHorizontalLayout={isFriendlyUI()} isFooter />
             </AnalyticsContext>

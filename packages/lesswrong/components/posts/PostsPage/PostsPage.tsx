@@ -755,7 +755,7 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
       {reviewIsActive() && postEligibleForReview(post) && getReviewPhase() !== "RESULTS" && <div className={classes.reviewVoting}>
         <PostPageReviewButton post={post} />
       </div>}
-      <PostsPagePostFooter post={post} sequenceId={sequenceId} voteInHeader={frontispiece} />
+      <PostsPagePostFooter post={post} sequenceId={sequenceId} />
     </Suspense>
   </div>
 
