@@ -4,6 +4,9 @@ import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useApolloClient } from '@apollo/client/react';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
+import { useForumType } from '@/components/hooks/useForumType';
+import { adminAccountSetting } from '@/lib/instanceSettings';
+import WarningBanner from '@/components/common/WarningBanner';
 import { useCurrentUser } from '@/components/common/withUser';
 import { useMessages } from '@/components/common/withMessages';
 import { userIsAdminOrMod } from '@/lib/vulcan-users/permissions';
@@ -285,6 +288,8 @@ const ModerationInboxInner = ({ queue, curationPosts, teamInboxThreads, reports,
   currentUser: UsersCurrent;
 }) => {
   const classes = useStyles(styles);
+  const { forumType } = useForumType();
+  const hasModerationSender = !!adminAccountSetting.get(forumType)?._id;
   const apolloClient = useApolloClient();
   const { flash } = useMessages();
   const [loadingRemaining, setLoadingRemaining] = useState(false);
@@ -566,6 +571,7 @@ const ModerationInboxInner = ({ queue, curationPosts, teamInboxThreads, reports,
     <ConcurrentModeratorChangesContext.Provider value={concurrentModeratorChanges}>
     <CoreTagsKeyboardProvider>
     <div className={classes.root}>
+      {!hasModerationSender && <WarningBanner message="The organization moderation sender is unconfigured. The auto-classified queue is unavailable." />}
       {isReportsTab ? (
         <ModerationReportKeyboardHandler
           onNextReport={handleNextReport}

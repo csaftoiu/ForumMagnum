@@ -1072,13 +1072,10 @@ function sunshineNewPosts() {
 
 function sunshineAutoClassifiedPosts(_terms: PostsViewTerms, _client: ApolloClient, context: ResolverContext) {
   const adminTeamAccountId = adminAccountSetting.get(context)?._id;
-  if (!adminTeamAccountId) {
-    throw new Error('Admin team account ID is not set');
-  }
   return {
-    selector: {
-      reviewedByUserId: adminTeamAccountId,
-    },
+    selector: adminTeamAccountId
+      ? { reviewedByUserId: adminTeamAccountId }
+      : { _id: { $in: [] } },
     options: {
       sort: {
         postedAt: -1,

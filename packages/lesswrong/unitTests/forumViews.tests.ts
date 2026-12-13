@@ -2,10 +2,11 @@ import { CommentsViews } from '@/lib/collections/comments/views';
 import { ConversationsViews } from '@/lib/collections/conversations/views';
 import { PostsViews } from '@/lib/collections/posts/views';
 import { SequencesViews } from '@/lib/collections/sequences/views';
+import { adminAccountSetting } from '@/lib/instanceSettings';
 import { forumTypeSetting } from '@/lib/forumTypeUtils';
 import { SCORE_BIAS, getStandardTimeDecayParams } from '@/lib/scoring';
 import { getDefaultViewSelector, viewTermsToQuery } from '@/lib/utils/viewUtils';
-import { createAnonymousContext } from '@/server/vulcan-lib/createContexts';
+import { createAdminContext, createAnonymousContext } from '@/server/vulcan-lib/createContexts';
 
 describe('forum-specific views', () => {
   afterEach(() => {
@@ -66,6 +67,22 @@ describe('forum-specific views', () => {
     expect(afQuery.syntheticFields).toMatchObject({
       filteredScore: { $divide: [expect.anything(), { $pow: [{ $add: [expect.anything(), SCORE_BIAS] }, expect.any(Number)] }] },
     });
+  });
+
+  it('leaves the auto-classified inbox queue empty at initial and bulk limits without a sender', async () => {
+    const context = createAdminContext({ forumType: 'LessWrong' });
+    const getAdminAccount = jest.spyOn(adminAccountSetting, 'get').mockReturnValue(null);
+
+    for (const limit of [100, 1000]) {
+      const query = await viewTermsToQuery(PostsViews, { view: 'sunshineAutoClassifiedPosts', limit }, undefined, context);
+      expect(query.selector).toMatchObject({ _id: { $in: [] } });
+      expect(query.selector).not.toHaveProperty('reviewedByUserId');
+    }
+
+    getAdminAccount.mockImplementation(() => ({ _id: 'local-sender' }) as NonNullable<ReturnType<typeof adminAccountSetting.get>>);
+    const query = await viewTermsToQuery(PostsViews, { view: 'sunshineAutoClassifiedPosts', limit: 100 }, undefined, context);
+    expect(query.selector).toMatchObject({ reviewedByUserId: 'local-sender' });
+    expect(query.selector).not.toHaveProperty('_id');
   });
 
   it('uses the explicit forum for the standard scoring age offset', () => {
