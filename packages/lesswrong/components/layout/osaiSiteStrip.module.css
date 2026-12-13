@@ -55,6 +55,15 @@
   font-weight: 700;
 }
 
+/* Keep all six controls on one row while the web font is still loading. */
+@media (min-width: 561px) and (max-width: 624px) {
+  .inner,
+  .nav,
+  .auth {
+    column-gap: clamp(0.5rem, calc(12.5vw - 3.875rem), 1rem);
+  }
+}
+
 @media (max-width: 560px) {
   .nav {
     display: grid;
