@@ -9,6 +9,7 @@ import { getTagCreateUrl, tagUserHasSufficientKarma } from '../../lib/collection
 import { getAllTagsPath } from '@/lib/pathConstants';
 import type { SearchState } from 'react-instantsearch-core';
 import TagSearchHit from "./TagSearchHit";
+import TagPickerWithoutSearch from "./TagPickerWithoutSearch";
 import DropdownDivider from "../dropdowns/DropdownDivider";
 import { defineStyles } from '@/components/hooks/defineStyles';
 import { useStyles } from '@/components/hooks/useStyles';
@@ -89,17 +90,7 @@ const AddTagOrWikiPage = ({onTagSelected, isVotingContext, onlyTags, numSuggesti
 
   if (!isSearchEnabled()) {
     return <div className={classes.root} ref={containerRef}>
-      <input placeholder="Tag ID" type="text" onKeyPress={ev => {
-        if (ev.charCode===13) {
-          const id = (ev.target as any).value;
-          onTagSelected({
-            tagId: id,
-            tagName: "Tag",
-            tagSlug: id,
-          });
-          ev.preventDefault();
-        }
-      }}/>
+      <TagPickerWithoutSearch onTagSelected={onTagSelected} onlyTags={onlyTags} numSuggestions={numSuggestions} />
     </div>
   }
 

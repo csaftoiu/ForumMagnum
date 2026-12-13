@@ -14,7 +14,7 @@ import { gql } from "@/lib/generated/gql-codegen";
 import { defineStyles } from '@/components/hooks/defineStyles';
 import { useStyles } from '@/components/hooks/useStyles';
 
-const TagPreviewFragmentMultiQuery = gql(`
+export const TagPreviewFragmentMultiQuery = gql(`
   query multiTagAllTagsAlphabeticalQuery($selector: TagSelector, $limit: Int, $enableTotal: Boolean) {
     tags(selector: $selector, limit: $limit, enableTotal: $enableTotal) {
       results {

@@ -7,6 +7,8 @@ import Edit from '@/lib/vendor/@material-ui/icons/src/Edit';
 import { userCanModeratePost } from '../../../lib/collections/users/helpers';
 import { useDialog } from '../../common/withDialog'
 import withErrorBoundary from '../../common/withErrorBoundary'
+import { useForumType } from '@/components/hooks/useForumType';
+import type { ForumTypeString } from '@/lib/instanceSettings';
 import { getFrontpageGuidelines, getDefaultGuidelines } from './ForumModerationGuidelinesContent'
 import { userCanModerateSubforum } from '../../../lib/collections/tags/helpers';
 import { useQuery } from "@/lib/crud/useQuery";
@@ -105,6 +107,7 @@ interface ModerationGuidelinesParts {
 const getPostModerationGuidelines = (
   post: PostsModerationGuidelines,
   classes: ClassesType<typeof styles>,
+  forumType: ForumTypeString,
 ): ModerationGuidelinesParts => {
   const moderationStyle = post.moderationStyle || (post.user?.moderationStyle || "")
   const moderationStyleClass = (classes as AnyBecauseTodo)[moderationStyle];
@@ -118,14 +121,10 @@ const getPostModerationGuidelines = (
     </>
   ) : null;
 
-  let bodyHtml = "";
-  if (html) bodyHtml += html;
-  if (html && post.frontpageDate) bodyHtml += "<hr/>";
-  if (post.frontpageDate) {
-    bodyHtml += getFrontpageGuidelines();
-  } else if (!html && !moderationStyle) {
-    bodyHtml += getDefaultGuidelines();
-  }
+  const siteGuidelines = post.frontpageDate
+    ? getFrontpageGuidelines(forumType)
+    : !html && !moderationStyle ? getDefaultGuidelines(forumType) : "";
+  const bodyHtml = [html, siteGuidelines].filter(Boolean).join("<hr/>");
 
   return { header, bodyHtml, truncatedBodyHtml: truncateGuidelines(bodyHtml) };
 }
@@ -143,6 +142,7 @@ const ModerationGuidelinesBox = ({commentType = "post", documentId}: {
   const classes = useStyles(styles);
   const { recordEvent } = useNewEvents();
   const currentUser = useCurrentUser();
+  const { forumType } = useForumType();
   const { openDialog } = useDialog();
   const [expanded, setExpanded] = useState(false)
   const isPost = commentType === "post"
@@ -208,15 +208,17 @@ const ModerationGuidelinesBox = ({commentType = "post", documentId}: {
     });
   }
 
-  const { header, bodyHtml, truncatedBodyHtml } = isPostType(document) ? getPostModerationGuidelines(document, classes) : getSubforumModerationGuidelines(document)
+  const { header, bodyHtml, truncatedBodyHtml } = isPostType(document) ? getPostModerationGuidelines(document, classes, forumType) : getSubforumModerationGuidelines(document)
   const displayedBodyHtml = expanded ? bodyHtml : truncatedBodyHtml
 
   const expandable = bodyHtml.trim().length !== truncatedBodyHtml.trim().length
+  const canModerate = isPostType(document) ? userCanModeratePost(currentUser, document).canModerate : userCanModerateSubforum(currentUser, document)
+  if (!header && !bodyHtml.trim() && !canModerate) return null
 
   return (
     <div className={classes.root} onClick={expandable ? handleClick : undefined}>
       {
-        !!(isPostType(document) ? userCanModeratePost(currentUser, document).canModerate : userCanModerateSubforum(currentUser, document)) &&
+        !!canModerate &&
         <span onClick={openEditDialog}>
           <TooltipSpan
             title="Edit moderation guidelines"

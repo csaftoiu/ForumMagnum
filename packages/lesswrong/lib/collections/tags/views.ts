@@ -42,7 +42,7 @@ function tagsByTagIds(terms: TagsViewTerms) {
 
 function allTagsAlphabetical(terms: TagsViewTerms) {
   return {
-    selector: {},
+    selector: { wikiOnly: viewFieldAllowAny, deleted: false, adminOnly: false },
     options: {sort: {name: 1}}
   }
 }
