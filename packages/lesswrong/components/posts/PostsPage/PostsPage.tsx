@@ -111,11 +111,9 @@ export const styles = defineStyles("PostsPage", (theme: ThemeType) => ({
   },
   osaiSourceNotes: {
     '& p:nth-last-child(-n+2):has(> a:first-child[href^="https://forum.osaidefense.org/posts/"]), & p:has(> a:first-child[href^="https://forum.osaidefense.org/posts/"]) + p:last-child': {
-      '&&': {
-        margin: '6px 0',
-        font: `500 13px/1.5 ${theme.palette.fonts.sansSerifStack}`,
-        overflowWrap: 'anywhere',
-      },
+      margin: '6px 0',
+      font: `500 13px/1.5 ${theme.palette.fonts.sansSerifStack}`,
+      overflowWrap: 'anywhere',
     },
   },
   postContent: {
@@ -672,7 +670,7 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
       {!post.debate && <ContentStyles
         contentType="post"
         className={classNames(classes.postContent, "instapaper_body", osaiPostFooter &&
-          "canonicalSource" in post && post.canonicalSource?.startsWith("https://forum.osaidefense.org/posts/") && classes.osaiSourceNotes)}
+          "canonicalSource" in post && typeof post.canonicalSource === "string" && post.canonicalSource.startsWith("https://forum.osaidefense.org/posts/") && classes.osaiSourceNotes)}
       >
         <PostBodyPrefix post={post} query={query}/>
         <AnalyticsContext pageSectionContext="postBody">
