@@ -136,11 +136,9 @@ interface TabNavigationItemProps {
   compactIcon?: React.ReactNode,
   tooltip?: React.ReactNode,
   subItem?: boolean,
-  sameTab?: boolean,
-  currentSite?: true,
 }
 
-const TabNavigationItem = ({id, title, shortTitle, link, icon, compactIcon, tooltip, subItem, sameTab, currentSite}: TabNavigationItemProps) => {
+const TabNavigationItem = ({id, title, shortTitle, link, icon, compactIcon, tooltip, subItem}: TabNavigationItemProps) => {
   const classes = useStyles(styles);
   const {pathname} = useLocation();
   const {variant, onClickItem} = useTabNavigationMenuContext();
@@ -149,7 +147,7 @@ const TabNavigationItem = ({id, title, shortTitle, link, icon, compactIcon, tool
   // external links, we just use window.open to actuate the link.
   const handleClick = (e: React.MouseEvent) => {
     const externalLink = /https?:\/\//.test(link);
-    if (externalLink && !sameTab) {
+    if (externalLink) {
       e.preventDefault();
       window.open(link, '_blank')?.focus();
     }
@@ -164,8 +162,6 @@ const TabNavigationItem = ({id, title, shortTitle, link, icon, compactIcon, tool
   if (variant === 'compressed') {
     return <TabNavigationCompressedItem
       id={id}
-      title={title}
-      currentSite={currentSite}
       link={link}
       icon={displayedIcon}
       tooltip={tooltip}
@@ -185,7 +181,6 @@ const TabNavigationItem = ({id, title, shortTitle, link, icon, compactIcon, tool
   >
     <MenuItemLink
       onClick={handleClick}
-      ariaCurrent={currentSite}
       // We tried making this [the 'component' of the underlying material-UI
       // MenuItem component] a function that return an a tag once. It made the
       // entire sidebar fail on iOS. True story.

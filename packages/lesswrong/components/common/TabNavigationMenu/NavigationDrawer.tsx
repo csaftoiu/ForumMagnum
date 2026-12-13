@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useContext, useEffect } from 'react';
 import classNames from 'classnames';
 import type { ToCData } from '../../../lib/tableOfContents';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
@@ -6,6 +6,9 @@ import { Drawer } from '@/components/material-ui/Drawer'
 import TableOfContentsList from "../../posts/TableOfContents/TableOfContentsList";
 import TabNavigationMenu from "./TabNavigationMenu";
 import TabNavigationMenuCompressed from "./TabNavigationMenuCompressed";
+import { useForumType } from '@/components/hooks/useForumType';
+import { getOsaiSites } from '@/components/layout/OsaiSiteBrand';
+import { OsaiSharedAuthContext } from '@/components/layout/OsaiSharedAuth';
 import { breakpoints } from "@/lib/breakpoints";
 
 const styles = defineStyles("NavigationDrawer", (theme: ThemeType) => ({
@@ -42,6 +45,23 @@ const styles = defineStyles("NavigationDrawer", (theme: ThemeType) => ({
   sidebarToggle: {
     [breakpoints.down('sm')]: {
       display: "none",
+    },
+  },
+  siteLinks: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    paddingInline: 12,
+    flexShrink: 0,
+    borderBottom: theme.palette.border.faint,
+    "& a": {
+      display: "flex",
+      alignItems: "center",
+      minHeight: 44,
+      paddingInline: 8,
+      color: theme.palette.text.normal,
+      textDecoration: "none",
+      "&:hover, &:focus-visible": { textDecoration: "underline" },
+      '&[aria-current="true"]': { fontWeight: 700 },
     },
   },
   panels: {
@@ -95,6 +115,9 @@ const NavigationDrawer = ({id, open, handleClose, toc, sidebarToggle}: {
 }) => {
   const classes = useStyles(styles);
   const showToc = !!toc?.sections;
+  const { forumType } = useForumType();
+  const sites = getOsaiSites();
+  const sharedAuth = useContext(OsaiSharedAuthContext);
 
   useEffect(() => {
     if (!open) return;
@@ -117,6 +140,12 @@ const NavigationDrawer = ({id, open, handleClose, toc, sidebarToggle}: {
           {sidebarToggle.hidden ? "Show sidebar" : "Hide sidebar"}
         </button>}
       </div>
+      {forumType === 'LessWrong' && <nav aria-label="OSAI Defense sites" className={classes.siteLinks}>
+        <a href={sharedAuth?.websiteOrigin ?? sites.website}>Website</a>
+        <a href="/" aria-current="true">Forum &amp; Wiki</a>
+        <a href={sharedAuth?.mattermostOrigin ?? sites.chat}>Mattermost</a>
+        <a href={sharedAuth?.rocketOrigin ?? sites.rocket}>Rocket.Chat</a>
+      </nav>}
       <div className={classes.panels}>
         <div className={classNames(
           classes.drawerNavigationMenuUncompressed,

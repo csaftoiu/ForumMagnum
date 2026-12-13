@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React from 'react';
 import { useForumType } from '@/components/hooks/useForumType';
 import { lessWrongCommunityContentSetting } from '@/lib/instanceSettings';
 import CoreMenuItems from './CoreMenuItems';
@@ -11,28 +11,7 @@ import { AboutQuestionIcon } from '../../icons/aboutQuestionIcon';
 
 import TabNavigationDivider from './TabNavigationDivider';
 import TabNavigationItem from './TabNavigationItem';
-import { getOsaiSites } from '../../layout/OsaiSiteBrand';
-import { OsaiSharedAuthContext } from '../../layout/OsaiSharedAuth';
 import { useTabNavigationMenuContext } from './TabNavigationMenuContext';
-import { homeIcon } from '../../osai/homeIcon';
-import ForumIcon from '../ForumIcon';
-
-const OsaiSiteMenuItems = () => {
-  const sites = getOsaiSites();
-  const sharedAuth = useContext(OsaiSharedAuthContext);
-  return <>
-    <TabNavigationDivider />
-    <nav aria-label="OSAI Defense sites">
-      <TabNavigationItem id="osaiWebsite" title="Website" link={sharedAuth?.websiteOrigin ?? sites.website}
-        icon={<ForumIcon icon="Link" />} sameTab />
-      <TabNavigationItem id="home" title="Forum & Wiki" link="/" icon={homeIcon} currentSite />
-      <TabNavigationItem id="osaiChat" title="Mattermost" link={sharedAuth?.mattermostOrigin ?? sites.chat}
-        icon={<ForumIcon icon="ChatBubbleLeftRight" />} sameTab />
-      <TabNavigationItem id="osaiRocket" title="Rocket.Chat" link={sharedAuth?.rocketOrigin ?? sites.rocket}
-        icon={<ForumIcon icon="Comment" />} sameTab />
-    </nav>
-  </>;
-};
 
 const AlignmentForumMenuItems = () => <>
   <TabNavigationItem
@@ -82,10 +61,7 @@ const TabNavigationMenuItems = () => {
   const { inDrawer } = useTabNavigationMenuContext();
 
   if (forumType === 'LessWrong') {
-    return <>
-      <CoreMenuItems hideHome={inDrawer} />
-      {inDrawer && <OsaiSiteMenuItems />}
-    </>;
+    return <CoreMenuItems hideHome={inDrawer} />;
   }
   if (isAF && lessWrongCommunityContentSetting.get(forumType)) return <AlignmentForumMenuItems />;
   return <CoreMenuItems />;

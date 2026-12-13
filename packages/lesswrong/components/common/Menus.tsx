@@ -88,13 +88,11 @@ export const MenuItem = ({value, disabled, disableRipple, dense, onClick, classN
   </ButtonBase>;
 }
 
-export const MenuItemLink = ({to, className, disabled, disableTouchRipple, onClick, children, ariaLabel, ariaCurrent}: {
+export const MenuItemLink = ({to, className, disabled, disableTouchRipple, onClick, children}: {
   to: string,
   className?: string,
   disabled?: boolean,
   disableTouchRipple?: boolean,
-  ariaLabel?: string,
-  ariaCurrent?: true,
   onClick?: (event: React.MouseEvent) => void,
   children: React.ReactNode,
 }) => {
@@ -110,8 +108,6 @@ export const MenuItemLink = ({to, className, disabled, disableTouchRipple, onCli
     )}
     disabled={disabled}
     disableTouchRipple={disableTouchRipple}
-    aria-label={ariaLabel}
-    aria-current={ariaCurrent}
     onClick={onClick}
     component={Link}
     to={to}
