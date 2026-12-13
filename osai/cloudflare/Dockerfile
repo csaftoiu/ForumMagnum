@@ -19,6 +19,7 @@ ARG OSAI_SSO_V3
 ARG OSAI_WWW_URL
 ARG OSAI_CHAT_URL
 ARG OSAI_ROCKET_URL
+ARG OSAI_FORUM_INLINE_CSS
 RUN test -n "$OSAI_FORUM_URL" && \
     touch /app/public-site-origins && \
     if [ "$OSAI_SSO_V3" = true ]; then \

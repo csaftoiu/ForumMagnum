@@ -84,6 +84,7 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
+    ...(process.env.OSAI_FORUM_INLINE_CSS === "true" ? { inlineCss: true } : {}),
     // LW/AF metadata intentionally reads request headers and cookies. Only
     // validate instant navigations for routes that explicitly opt in.
     instantInsights: { validationLevel: 'manual-warning' },
