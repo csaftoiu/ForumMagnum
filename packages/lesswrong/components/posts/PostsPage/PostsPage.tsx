@@ -679,7 +679,7 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
   // the same time.
 
   const postBodySection =
-    <div id="postBody" className={classNames(
+    <div id="postBody" data-osai-post-page={osaiPostFooter && !preview && !embedded ? "" : undefined} className={classNames(
       classes.centralColumn,
       classes.postBody,
       !showEmbeddedPlayer && classes.audioPlayerHidden

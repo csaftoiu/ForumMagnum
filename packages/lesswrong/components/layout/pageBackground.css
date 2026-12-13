@@ -1,5 +1,5 @@
 /*
- * Page background color. OSAI Defense: every light-mode page uses the
+ * Page background color. OSAI Defense: light-mode pages generally use the
  * osaidefense.org ivory (#fbf8f1); white cards (paper) sit on it as on the website.
  *
  * Original note: These classnames get set on the <body> tag in
@@ -70,5 +70,14 @@ body.creamBackground.theme-dark {
   }
   body.creamBackground.theme-auto {
     --page-background: #262626;
+  }
+}
+
+body.whiteBackground.theme-default:has([data-osai-post-page]) {
+  --page-background: #fff;
+}
+@media (prefers-color-scheme: light) {
+  body.whiteBackground.theme-auto:has([data-osai-post-page]) {
+    --page-background: #fff;
   }
 }
