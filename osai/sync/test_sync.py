@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import psycopg
 
-from source import ORIGIN, article, comments, inventory, render
+from source import ORIGIN, article, comments, inventory, render, tag
 from sync import import_rows, require_import_target
 
 POST = "TESTPost012345678"
@@ -91,6 +91,14 @@ class SourceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No articles found"):
             inventory(read)
         self.assertEqual(read.call_count, 3)
+
+    def test_discussion_tag_excludes_the_generated_post_listing(self):
+        text = (
+            "# Tag: Community\n\nCanonical page: [/w/community](/w/community)\n"
+            "\nWiki Content\n------------\n\nPublic description.\n"
+            "\nPosts Tagged Community\n----------------------\n\nOther content.\n"
+        )
+        self.assertEqual(tag(text, "community", TAG, False)["body"], "Public description.")
 
     def test_rendered_html_and_links(self):
         html = render(

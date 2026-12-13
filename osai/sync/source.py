@@ -16,7 +16,15 @@ POST_PATH = rf"/posts/({ID})/({SLUG})"
 DATE = r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\dZ)"
 # IDs and wiki-only flag observed on the source's public home and wiki index.
 QUICKTAKES = {"p7ALTApghAeL7Lysv": "superpager-s-shortform"}
-WIKI = {"what-s-a-wikitag": ("m5TrNbobxyuKLBZy9", True)}
+WIKI = {
+    "community": ("c5dde5MWfXNBvsXRB", False),
+    "legislation-and-policy": ("hMYXPiEwvmzTvhsdt", False),
+    "open-models": ("DAfanJnFHqf35yuZF", False),
+    "open-source-ai": ("pCDFfkaA7NyqGMDJk", False),
+    "open-weights": ("AgrtqfnQoQvTrJ6N3", False),
+    "safety-and-security": ("RRx2A9rsgjFGxqPAP", False),
+    "what-s-a-wikitag": ("m5TrNbobxyuKLBZy9", True),
+}
 NAVIGATION = "\n### Navigation\n"
 NO_COMMENT = "_[No comment body available]_"
 
@@ -127,6 +135,11 @@ def tag(text, slug, tag_id, wiki_only):
     if not marker:
         raise ValueError("Unexpected wiki body format")
     body = re.sub(r"^-+\n", "", body).rsplit(NAVIGATION, 1)[0].strip()
+    if not wiki_only:
+        body, marker, _ = body.partition(f"\nPosts Tagged {title}\n")
+        if not marker:
+            raise ValueError("Missing discussion-tag post listing")
+        body = body.strip()
     return {"id": tag_id, "title": title, "slug": slug, "body": body,
             "url": f"{ORIGIN}/w/{slug}", "wiki_only": wiki_only}
 
