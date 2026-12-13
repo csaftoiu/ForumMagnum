@@ -19,6 +19,11 @@ const styles = defineStyles("TagPickerWithoutSearch", (theme: ThemeType) => ({
     background: 'transparent',
     border: theme.palette.greyBorder('1px', 0.2),
     borderRadius: 4,
+    // The global input:focus reset would otherwise remove the border
+    '&:focus': {
+      border: theme.palette.greyBorder('1px', 0.4),
+      outline: 'none',
+    },
   },
   list: {
     maxHeight: 320,

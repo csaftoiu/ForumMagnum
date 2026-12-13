@@ -21,7 +21,11 @@ const styles = defineStyles("AddTagButton", (theme: ThemeType) => ({
   },
   defaultButton: {
     paddingLeft: 4
-  }
+  },
+  // Dark themes draw no shadow, so the popup needs an edge to stand out
+  popup: {
+    border: theme.palette.border.normal,
+  },
 }));
 
 const AddTagButton = ({onTagSelected, menuPlacement="bottom-start", isVotingContext, hasTooltip=true, children}: {
@@ -60,7 +64,7 @@ const AddTagButton = ({onTagSelected, menuPlacement="bottom-start", isVotingCont
           <LWClickAwayListener
             onClickAway={() => setIsOpen(false)}
           >
-            <Paper>
+            <Paper className={classes.popup}>
               <AddTagOrWikiPage
                 onlyTags={true}
                 onTagSelected={({tagId, tagName}: {tagId: string, tagName: string}) => {
