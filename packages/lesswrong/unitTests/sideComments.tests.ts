@@ -2,6 +2,7 @@ import chai from 'chai';
 import { QuoteShardSettings, getCommentQuotedBlockID, commentToQuoteShards, annotateMatchedSpans, matchSideComments } from '../server/sideComments';
 import { cheerioParseAndMarkOffsets } from '../server/utils/htmlUtil';
 import { type Element } from 'cheerio';
+import postsSchema from '@/lib/collections/posts/newSchema';
 
 const testQuoteShardSettings: QuoteShardSettings = {
   minLength: 5,
@@ -204,5 +205,81 @@ describe('matchSideComments', () => {
     // The annotated HTML should NOT have spans between table structure tags
     const hasBadSpan = /<\/td><span/.test(result.html) || /<\/tr><span/.test(result.html) || /<\/tbody><span/.test(result.html);
     chai.assert.isFalse(hasBadSpan, `Found span in invalid table position: ${result.html}`);
+  });
+});
+
+describe('post side-comment cache', () => {
+  const canonicalSource = 'https://forum.osaidefense.org/posts/source-id/article';
+  const importedRevision = 'osi0123456789abcdef01234567';
+  const quotedText = 'a matching excerpt of the original post';
+  const currentHtml = `<div><p>This is ${quotedText} with more context.</p><p>Current Source tags</p></div>`;
+  const cachedHtml = `<p>${quotedText}</p><p>Old content</p>`;
+
+  function makeFixture() {
+    const readCache = jest.fn(async () => ({
+      createdAt: new Date('2026-01-02'),
+      annotatedHtml: cachedHtml,
+      commentsByBlock: { oldBlock: ['comment'] },
+    }));
+    const loadRevision = jest.fn(async () => ({ html: currentHtml }));
+    const saveCache = jest.fn(async () => {});
+    const context = {
+      currentUser: null,
+      forumType: 'LessWrong',
+      SideCommentCaches: { findOne: readCache },
+      Comments: {
+        find: () => ({
+          count: async () => 1,
+          fetch: async () => [{
+            _id: 'comment',
+            userId: 'reader',
+            baseScore: 15,
+            contents: { html: `<blockquote>${quotedText}</blockquote>` },
+          }],
+        }),
+      },
+      loaders: { Revisions: { load: loadRevision } },
+      repos: { sideComments: { saveSideCommentCache: saveCache } },
+    } as unknown as ResolverContext;
+    const post = {
+      _id: 'post',
+      userId: 'author',
+      coauthorUserIds: [],
+      modifiedAt: new Date('2026-01-01'),
+      lastCommentedAt: new Date('2026-01-01'),
+    } as unknown as DbPost;
+
+    return { context, post, readCache, loadRevision, saveCache };
+  }
+
+  it('rebuilds annotations from a mirrored post revision updated in place', async () => {
+    const { context, post, readCache, loadRevision, saveCache } = makeFixture();
+    const result = await postsSchema.sideComments.graphql.resolver({
+      ...post, canonicalSource, contents_latest: importedRevision,
+    }, {}, context);
+
+    expect(result?.html).toContain('Current Source tags');
+    expect(result?.html).toContain('blockquote_comment_1');
+    expect(Object.values(result?.commentsByBlock ?? {})).toEqual([['comment']]);
+    expect(Object.values(result?.highKarmaCommentsByBlock ?? {})).toEqual([['comment']]);
+    expect(loadRevision).toHaveBeenCalledWith(importedRevision);
+    expect(readCache).not.toHaveBeenCalled();
+    expect(saveCache).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [canonicalSource, 'native-revision'],
+    ['https://forum.osaidefense.org.example/posts/source-id/article', importedRevision],
+  ])('still uses valid cache entries for posts outside the mirror (%s, %s)', async (source, revision) => {
+    const { context, post, readCache, loadRevision, saveCache } = makeFixture();
+    const result = await postsSchema.sideComments.graphql.resolver({
+      ...post, canonicalSource: source, contents_latest: revision,
+    }, {}, context);
+
+    expect(result?.html).toBe(cachedHtml);
+    expect(result?.commentsByBlock).toEqual({ oldBlock: ['comment'] });
+    expect(readCache).toHaveBeenCalledTimes(1);
+    expect(loadRevision).not.toHaveBeenCalled();
+    expect(saveCache).not.toHaveBeenCalled();
   });
 });

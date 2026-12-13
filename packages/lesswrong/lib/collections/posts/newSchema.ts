@@ -3516,10 +3516,15 @@ const schema = {
         if (isNotHostedHere(post)) {
           return null;
         }
-        const cache = await SideCommentCaches.findOne({
+        // The mirror importer rewrites these revisions in place without updating
+        // the timestamps used to validate cached annotations.
+        const isMirroredPost =
+          post.canonicalSource?.startsWith("https://forum.osaidefense.org/posts/") &&
+          /^osi[0-9a-f]{24}$/.test(post.contents_latest ?? "");
+        const cache = isMirroredPost ? null : await SideCommentCaches.findOne({
           postId: post._id,
           version: sideCommentCacheVersion,
-        })
+        });
 
         const cachedAt = new Date(cache?.createdAt ?? 0);
         const editedAt = new Date(post.modifiedAt ?? 0);
@@ -3578,11 +3583,13 @@ const schema = {
             })),
           });
 
-          backgroundTask(context.repos.sideComments.saveSideCommentCache(
-            post._id,
-            sideCommentMatches.html,
-            sideCommentMatches.sideCommentsByBlock
-          ));
+          if (!isMirroredPost) {
+            backgroundTask(context.repos.sideComments.saveSideCommentCache(
+              post._id,
+              sideCommentMatches.html,
+              sideCommentMatches.sideCommentsByBlock
+            ));
+          }
 
           unfilteredResult = {
             annotatedHtml: sideCommentMatches.html,
