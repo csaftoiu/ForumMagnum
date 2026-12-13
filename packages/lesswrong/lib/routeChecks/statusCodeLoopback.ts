@@ -5,12 +5,18 @@
 // bypass the middleware's proxying.
 export const STATUS_CODE_LOOPBACK_HEADER = 'X-Forwarded-For-Status-Codes';
 
-// Requests forwarded through ngrok or Cloudflare's tunnel arrive with an
-// X-Forwarded-Proto of https, so the request URL is https://localhost, which
-// the local server doesn't serve.
+// Next builds an HTTPS request URL from forwarded headers even though the
+// local renderer listens over HTTP. Rewrite only known local destinations.
 export function fixLoopbackUrl(url: string): string {
-  if (url.startsWith('https://localhost')) {
-    return url.replace('https://localhost', 'http://localhost');
+  const localUrl = new URL(url);
+  if (localUrl.origin === 'https://0.0.0.0:3000') {
+    localUrl.protocol = 'http:';
+    localUrl.hostname = '127.0.0.1';
+    return localUrl.href;
+  }
+  if (localUrl.protocol === 'https:' && localUrl.hostname === 'localhost') {
+    localUrl.protocol = 'http:';
+    return localUrl.href;
   }
   return url;
 }
