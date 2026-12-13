@@ -137,10 +137,29 @@ so a callback racing logout cannot resurrect it. Polling prunes records
 after eight days without activity, beyond both the local token cap and
 the provider's ten-minute callback grant window.
 
-Keep the registry through rollback. Before restoring a verifier without
-v3 checks, revoke the local token hashes in its grant rows while retaining
-the rows and profile cursor. Confirm the provider's legacy entry flow is
-ready before exposing the rollback.
+For initial activation during a planned Mattermost pause, verify public reads
+and anonymous `currentUser` both with a clean browser and with a pre-v3 Forum
+cookie. A pre-v3 token has no provider grant. The v3 Worker clears it locally
+on a document visit without a shared hint and strips it from API requests.
+Verify the v3 image and configuration on all Forum replicas before exposing
+the cutover. The health endpoint checks the database, and the replica
+header identifies the slot. Neither demonstrates which verifier is running.
+Tabs opened before the cutover can display their previous state until reload.
+
+A later provider pause can leave browsers carrying an `osai_s` hint. If a browser
+needs to acquire a grant, its first navigation can reach Mattermost's
+maintenance response. Forum records the attempt before redirecting, so
+reopening the original page serves it signed out when there is no valid local
+grant. Clean guest reads do not depend on Mattermost.
+
+Prefer a rollback that retains the v3 verifier, grant registry and profile
+cursor. Rolling back to a legacy verifier can make still-active pre-v3 tokens
+valid again, including cookies in tabs opened before the cutover. It can also
+accept v3-issued tokens without checking their grants. A legacy-verifier
+rollback requires separate authorization to stop new token issuance and
+revoke both sets of still-active tokens before switching the verifier. Keep the
+registry and cursor, and confirm the provider's legacy entry flow before
+exposing such a rollback.
 
 ## Check the live release
 
