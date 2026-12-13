@@ -17,7 +17,8 @@ LessWrong. This page is for whoever changes the fork or merges upstream into it.
   at 200.
 - Links: `linkDomains` in `prodLw.ts` uses the configured Forum host for
   on-site previews. The source Forum and LessWrong keep external links.
-  `linkPreviewSamplePaths` lists local content on `/debug/linkPreview`.
+  `linkPreviewSamples` defines local examples and omits unused preview routes
+  on `/debug/linkPreview`.
 - Email goes through Resend when `RESEND_API_KEY` is set
   (`packages/lesswrong/server/emails/sendEmail.ts` and
   `packages/lesswrong/server/mailgun/mailgunSend.ts`).

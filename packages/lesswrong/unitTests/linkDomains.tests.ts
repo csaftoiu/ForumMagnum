@@ -1,5 +1,6 @@
 import { linkDomainsSetting } from '@/lib/instanceSettings';
 import { classifyHost, classifyLink } from '@/lib/routeUtil';
+import { routePreviewComponentMapping } from '@/lib/routeChecks/hoverPreviewRoutes';
 import { parseRouteWithErrors } from '@/lib/routeChecks/parseRouteWithErrors';
 import { prodLw } from '@/server/settings/prodLw';
 
@@ -19,11 +20,13 @@ describe('Forum link domains', () => {
     jest.spyOn(linkDomainsSetting, 'get').mockReturnValue(prodLw.linkDomains);
     const origin = new URL(prodLw.siteUrl);
     expect(prodLw.linkDomains).toEqual({ onsiteDomains: [origin.host], mirrorDomains: [] });
-    for (const sample of prodLw.linkPreviewSamplePaths) {
+    for (const sample of prodLw.linkPreviewSamples.paths) {
       expect(classifyLink(new URL(sample, origin).href)).toBe('onsite');
-      expect(parseRouteWithErrors(sample).routePattern).toBeDefined();
+      const { routePattern } = parseRouteWithErrors(sample);
+      expect(routePattern).toBeDefined();
+      expect(prodLw.linkPreviewSamples.unusedRoutes).not.toContain(routePattern);
     }
-    const path = prodLw.linkPreviewSamplePaths[0] + '?commentId=example#section';
+    const path = prodLw.linkPreviewSamples.paths[0] + '?commentId=example#section';
     expect(classifyLink(path)).toBe('onsite');
     expect(classifyLink(origin.origin + path)).toBe('onsite');
     expect(classifyLink('//' + origin.host + path)).toBe('onsite');
@@ -32,6 +35,12 @@ describe('Forum link domains', () => {
       query: { commentId: 'example' },
       hash: '#section',
     });
+  });
+
+  it('only hides known preview routes', () => {
+    expect(Object.keys(routePreviewComponentMapping)).toEqual(
+      expect.arrayContaining(prodLw.linkPreviewSamples.unusedRoutes)
+    );
   });
 
   it('keeps upstream policy and article links, other apps, and external hosts offsite', () => {

@@ -361,9 +361,13 @@ export const linkDomainsSetting = new PublicInstanceSetting<{
   onsiteDomains: string[],
   mirrorDomains: string[],
 } | null>('linkDomains', null, "optional");
-// On-site paths listed on /debug/linkPreview. They must exist in this site's
-// database. Null keeps LessWrong's examples.
-export const linkPreviewSamplePathsSetting = new PublicInstanceSetting<string[] | null>('linkPreviewSamplePaths', null, "optional");
+// On-site examples for /debug/linkPreview. paths must exist in this site's
+// database. unusedRoutes are preview routes the site doesn't serve, left out
+// of the page's list of routes without an example. Null keeps LessWrong's.
+export const linkPreviewSamplesSetting = new PublicInstanceSetting<{
+  paths: string[],
+  unusedRoutes: string[],
+} | null>('linkPreviewSamples', null, "optional");
 
 // these are deprecated, but preserved for now in case we want to revert
 // export const annualReviewStart = new PublicInstanceSetting('annualReview.start', "2021-11-30", "optional")

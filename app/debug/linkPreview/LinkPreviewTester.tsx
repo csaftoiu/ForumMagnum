@@ -9,8 +9,8 @@ import { classifyLink } from "@/lib/routeUtil";
 import SingleColumnSection from "@/components/common/SingleColumnSection";
 import ContentStyles from "@/components/common/ContentStyles";
 import { breakpoints } from "@/lib/breakpoints";
-import { linkPreviewSamplePathsSetting, siteUrlSetting } from "@/lib/instanceSettings";
-import { forumTypeSetting } from "@/lib/forumTypeUtils";
+import { linkPreviewSamplesSetting, siteUrlSetting, type ForumTypeString } from "@/lib/instanceSettings";
+import { useForumType } from "@/components/hooks/useForumType";
 
 const sampleOnsiteUrls: string[] = [
   "https://www.lesswrong.com/codex/eight-short-studies-on-excuses",
@@ -36,10 +36,9 @@ const sampleOnsiteUrls: string[] = [
   "https://www.lesswrong.com/lw/2/tell-your-rationalist-origin-story",
   "https://www.lesswrong.com/lw/2/tell-your-rationalist-origin-story/6g",
 ];
-function getSampleOnsiteUrls(): string[] {
-  const forumType = forumTypeSetting.get();
-  const samplePaths = linkPreviewSamplePathsSetting.get(forumType);
-  return samplePaths ? samplePaths.map((path) => new URL(path, siteUrlSetting.get(forumType)).href) : sampleOnsiteUrls;
+function getSampleOnsiteUrls(forumType: ForumTypeString): string[] {
+  const samples = linkPreviewSamplesSetting.get(forumType);
+  return samples ? samples.paths.map((path) => new URL(path, siteUrlSetting.get(forumType)).href) : sampleOnsiteUrls;
 }
 const sampleOffsiteUrls: string[] = [
   "https://en.wikipedia.org/wiki/The_Example",
@@ -112,21 +111,21 @@ const styles = defineStyles("LinkPreviewTester", (theme: ThemeType) => ({
   },
 }));
 
-function getOnsiteSchemas(): string[] {
-  return Object.keys(routePreviewComponentMapping).sort();
+function getOnsiteSchemas(forumType: ForumTypeString): string[] {
+  const unusedRoutes = linkPreviewSamplesSetting.get(forumType)?.unusedRoutes ?? [];
+  return Object.keys(routePreviewComponentMapping).filter((route) => !unusedRoutes.includes(route)).sort();
 }
-
-const onsiteSchemas = getOnsiteSchemas();
 
 const LinkPreviewTester = () => {
   const classes = useStyles(styles);
+  const { forumType } = useForumType();
   const [inputUrl, setInputUrl] = useState("");
-  const [urlList, setUrlList] = useState<string[]>([...getSampleOnsiteUrls(), ...sampleOffsiteUrls]);
+  const [urlList, setUrlList] = useState<string[]>(() => [...getSampleOnsiteUrls(forumType), ...sampleOffsiteUrls]);
   const onsiteUrls = useMemo(() => urlList.filter((url) => classifyLink(url) === "onsite"), [urlList]);
   const offsiteUrls = useMemo(() => urlList.filter((url) => classifyLink(url) !== "onsite"), [urlList]);
 
   const missingOnsiteSchemas = useMemo(() => {
-    return onsiteSchemas.filter((schema) => {
+    return getOnsiteSchemas(forumType).filter((schema) => {
       return !onsiteUrls.some((url) => {
         try {
           const pathname = new URL(url).pathname;
@@ -136,7 +135,7 @@ const LinkPreviewTester = () => {
         }
       });
     });
-  }, [onsiteUrls]);
+  }, [onsiteUrls, forumType]);
 
   function addLinkToList() {
     setInputUrl("");
