@@ -9,6 +9,7 @@ export const prodLw = {
   title: "OSAI Defenders",
   siteNameWithArticle: "OSAI Defenders",
   siteUrl: forumUrl ? new URL(forumUrl).origin : "https://osai-defenders.zapto.org",
+  osaiLegacyNavigation: process.env.OSAI_CHAT_URL === "https://osai-defense-chat.zapto.org",
   ...(process.env.OSAI_FORUM_INCLUDE_PERSONAL_BLOGS === "true" ? { personalBlogDefaultFilterMode: "Default" } : {}),
   tagline: "A wiki about defending open-source AI models",
   faviconUrl: "/osai-favicon.svg",

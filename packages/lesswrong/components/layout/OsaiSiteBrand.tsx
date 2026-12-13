@@ -1,6 +1,6 @@
 import React from 'react';
 import { defineStyles, useStyles } from '../hooks/useStyles';
-import { siteUrlSetting } from '../../lib/instanceSettings';
+import { osaiLegacyNavigationSetting, siteUrlSetting } from '../../lib/instanceSettings';
 import { Link } from '../../lib/reactRouterWrapper';
 
 /** The OSAI Defense sites, linked the same way on each of them. */
@@ -12,7 +12,7 @@ const zaptoSites = {
 
 export function getOsaiSites() {
   const forumOrigin = new URL(siteUrlSetting.get("LessWrong")).origin;
-  return forumOrigin === "https://forum.osaid.io" ? {
+  return forumOrigin === "https://forum.osaid.io" && !osaiLegacyNavigationSetting.get("LessWrong") ? {
     website: "https://osaid.io",
     chat: "https://mm.osaid.io",
     rocket: "https://chat.osaid.io",

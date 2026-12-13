@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { BodyWithBackgroundColor } from "@/components/layout/PageBackgroundWrapper";
 import PageBackgroundColorSwitcher from "@/components/layout/PageBackgroundColorSwitcher";
 import { getForumTypeForPage } from "@/server/utils/pageUtil";
-import { faviconUrlSetting } from "@/lib/instanceSettings";
+import { faviconUrlSetting, osaiLegacyNavigationSetting } from "@/lib/instanceSettings";
 
 export async function generateMetadata(): Promise<Metadata> {
   return getDefaultMetadata();
@@ -73,7 +73,13 @@ const ClientAppGeneratorWithRequestId = async ({ children }: {
   // received (as it does for pages served from the CDN cache).
   const ssrTimezone = cookieStore.get(TIMEZONE_COOKIE)?.value ?? null;
 
-  return <ClientAppGenerator abTestGroupsUsed={{}} requestId={requestId} forumType={forumType} ssrTimezone={ssrTimezone}>
-    {children}
-  </ClientAppGenerator>
+  // The head bootstrap is prerendered at build time. Send this runtime
+  // setting before the app so hydration uses the same navigation as SSR.
+  const legacyNavigation = osaiLegacyNavigationSetting.get("LessWrong");
+  return <>
+    <script dangerouslySetInnerHTML={{__html: `window.publicInstanceSettings.LessWrong.osaiLegacyNavigation = ${legacyNavigation};`}}/>
+    <ClientAppGenerator abTestGroupsUsed={{}} requestId={requestId} forumType={forumType} ssrTimezone={ssrTimezone}>
+      {children}
+    </ClientAppGenerator>
+  </>;
 }
