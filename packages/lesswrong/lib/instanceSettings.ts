@@ -334,6 +334,8 @@ export const turnstileSiteKeySetting = new PublicInstanceSetting<string | null>(
 // everyone starts near 0 karma they throttle everyone. Limits driven by
 // downvotes stay on either way.
 export const newcomerRateLimitsSetting = new PublicInstanceSetting<boolean>('newcomerRateLimits', true, "optional");
+// Only controls the option to disable powers. Admins can always re-enable them.
+export const adminPowersToggleSetting = new PublicInstanceSetting<boolean>('adminPowersToggle', true, "optional");
 export const lessWrongCommunityContentSetting = new PublicInstanceSetting<boolean>('lessWrongCommunityContent', true, "optional");
 // Put every published post on the frontpage, unless its author unticks
 // "Moderators may promote to Frontpage" (lib/collections/posts/frontpageEveryPost.ts).

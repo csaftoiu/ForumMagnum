@@ -8,6 +8,9 @@ import { SCORE_BIAS, getStandardTimeDecayParams } from '@/lib/scoring';
 import { getDefaultViewSelector, viewTermsToQuery } from '@/lib/utils/viewUtils';
 import { createAdminContext, createAnonymousContext } from '@/server/vulcan-lib/createContexts';
 
+import SelectQuery from '@/server/sql/SelectQuery';
+import Table from '@/server/sql/Table';
+
 describe('forum-specific views', () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -77,6 +80,13 @@ describe('forum-specific views', () => {
       const query = await viewTermsToQuery(PostsViews, { view: 'sunshineAutoClassifiedPosts', limit }, undefined, context);
       expect(query.selector).toMatchObject({ _id: { $in: [] } });
       expect(query.selector).not.toHaveProperty('reviewedByUserId');
+      const table = Table.fromCollection<'Posts', DbPost>(context.Posts);
+      for (const count of [false, true]) {
+        const { sql } = new SelectQuery(table, query.selector, query.options, { count }).compile();
+        // IN (SELECT NULL) yields no true rows in a SQL WHERE clause.
+        expect(sql).toMatch(/"_id"\s*::VARCHAR\(27\)\s+IN\s*\(\s*SELECT NULL::VARCHAR\(27\)\s*\)/);
+        expect(sql).not.toMatch(/"reviewedByUserId"\s+IS NULL/);
+      }
     }
 
     getAdminAccount.mockImplementation(() => ({ _id: 'local-sender' }) as NonNullable<ReturnType<typeof adminAccountSetting.get>>);
