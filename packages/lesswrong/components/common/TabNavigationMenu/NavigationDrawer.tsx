@@ -5,6 +5,8 @@ import { defineStyles, useStyles } from '@/components/hooks/useStyles';
 import { Drawer } from '@/components/material-ui/Drawer'
 import TableOfContentsList from "../../posts/TableOfContents/TableOfContentsList";
 import TabNavigationMenu from "./TabNavigationMenu";
+import { useOsaiHomeRail } from "../../osai/useOsaiHomeRail";
+import railStyles from "../../osai/osaiHomeRail.module.css";
 import TabNavigationMenuCompressed from "./TabNavigationMenuCompressed";
 import { useForumType } from '@/components/hooks/useForumType';
 import { getOsaiSites } from '@/components/layout/OsaiSiteBrand';
@@ -115,6 +117,7 @@ const NavigationDrawer = ({id, open, handleClose, toc, sidebarToggle}: {
 }) => {
   const classes = useStyles(styles);
   const showToc = !!toc?.sections;
+  const osaiRail = useOsaiHomeRail();
   const { forumType } = useForumType();
   const sites = getOsaiSites();
   const sharedAuth = useContext(OsaiSharedAuthContext);
@@ -131,7 +134,7 @@ const NavigationDrawer = ({id, open, handleClose, toc, sidebarToggle}: {
   return <Drawer
     open={open}
     onClose={handleClose}
-    paperClassName={showToc ? classes.paperWithToC : classes.paperWithoutToC}
+    paperClassName={classNames(showToc ? classes.paperWithToC : classes.paperWithoutToC, osaiRail && railStyles.drawer)}
   >
     <div id={id} className={classes.contents} inert={!open}>
       <div className={classes.actions}>

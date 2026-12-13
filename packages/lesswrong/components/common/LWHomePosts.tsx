@@ -389,7 +389,12 @@ const FrontpageSettingsButton = ({
   const classes = useStyles(styles);
   const { captureEvent } = useTracking();
   const osaiHomeRail = useOsaiHomeRail();
-  const icon = <ForumIcon icon={osaiHomeRail ? "FilterBars" : "Settings"} className={classes.controlIcon} />;
+  const icon = osaiHomeRail
+    ? <svg className={osaiStyles.settingsIcon} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+        <path d="M3 7h11m4 0h3M3 17h3m4 0h11" />
+        <circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
+      </svg>
+    : <ForumIcon icon="Settings" className={classes.controlIcon} />;
 
   return <>
     <PostsListControlButton platform="desktop" tooltip={settingsButtonTooltip} onClick={changeShowTagFilterSettingsDesktop}>

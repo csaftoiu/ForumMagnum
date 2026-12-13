@@ -2,6 +2,7 @@ import React from 'react';
 import { useForumType } from '@/components/hooks/useForumType';
 import { lessWrongCommunityContentSetting } from '@/lib/instanceSettings';
 import CoreMenuItems from './CoreMenuItems';
+import { useOsaiHomeRail } from '../../osai/useOsaiHomeRail';
 
 import { compassIcon } from '../../icons/compassIcon';
 import { questionsGlobeIcon } from '../../icons/questionsGlobeIcon';
@@ -59,9 +60,10 @@ const AlignmentForumMenuItems = () => <>
 const TabNavigationMenuItems = () => {
   const { isAF, forumType } = useForumType();
   const { inDrawer } = useTabNavigationMenuContext();
+  const osaiRail = useOsaiHomeRail();
 
   if (forumType === 'LessWrong') {
-    return <CoreMenuItems hideHome={inDrawer} />;
+    return <CoreMenuItems hideHome={inDrawer && !osaiRail} osaiRail={osaiRail} />;
   }
   if (isAF && lessWrongCommunityContentSetting.get(forumType)) return <AlignmentForumMenuItems />;
   return <CoreMenuItems />;

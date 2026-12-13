@@ -1,4 +1,5 @@
 import React from 'react';
+import { BookOpenIcon, HomeIcon, ListBulletIcon, QuestionMarkCircleIcon, RectangleStackIcon } from '@heroicons/react/24/outline';
 import { getAllTagsPath } from '@/lib/pathConstants';
 import { siteNameWithArticleSetting } from '@/lib/instanceSettings';
 import { useForumType } from '@/components/hooks/useForumType';
@@ -14,7 +15,7 @@ import TabNavigationItem from './TabNavigationItem';
 
 // The navigation for a site with lessWrongCommunityContent off: only pages
 // that hold the site's own content.
-const CoreMenuItems = ({ hideHome = false }: { hideHome?: boolean }) => {
+const CoreMenuItems = ({ hideHome = false, osaiRail = false }: { hideHome?: boolean, osaiRail?: boolean }) => {
   const { forumType } = useForumType();
   const wiki = useWikiLabels();
   return <>
@@ -22,34 +23,34 @@ const CoreMenuItems = ({ hideHome = false }: { hideHome?: boolean }) => {
       id="home"
       title="Home"
       link="/"
-      icon={homeIcon}
+      icon={osaiRail ? <HomeIcon /> : homeIcon}
       tooltip="Latest posts, comments and curated content."
     />}
     <TabNavigationItem
       id="allPosts"
-      title="All Posts"
+      title={osaiRail ? "All posts" : "All Posts"}
       link="/allPosts"
-      icon={allPostsIcon}
+      icon={osaiRail ? <ListBulletIcon /> : allPostsIcon}
       tooltip="See all posts, filtered and sorted however you like."
     />
     <TabNavigationItem
       id="concepts"
       title={wiki.section}
       link={getAllTagsPath()}
-      icon={conceptsIcon}
+      icon={osaiRail ? <BookOpenIcon /> : conceptsIcon}
       tooltip={`Reference pages written by the ${siteNameWithArticleSetting.get(forumType)} community`}
     />
     <TabNavigationItem
       id="library"
       title="Library"
       link="/library"
-      icon={<BookIcon />}
+      icon={osaiRail ? <RectangleStackIcon /> : <BookIcon />}
     />
     <TabNavigationItem
       id="about"
       title="About"
       link="/about"
-      icon={<AboutQuestionIcon />}
+      icon={osaiRail ? <QuestionMarkCircleIcon /> : <AboutQuestionIcon />}
     />
     <TabNavigationItem
       subItem

@@ -37,9 +37,20 @@
 }
 
 .masthead :global(.NotificationsMenuButton-badgeBackground) {
+  top: 4px;
+  right: 2px;
+  width: auto;
+  min-width: 17px;
+  height: 17px;
+  padding-inline: 3px;
+  border-radius: 10px;
   background: #1f5fff;
   color: #fff;
-  font-weight: 700;
+  font: 700 11px/1 "Public Sans Variable", "Public Sans", system-ui, sans-serif;
+}
+
+.masthead :global(.NotificationsMenuButton-badgeBackground:empty) {
+  display: none;
 }
 
 .masthead :global(.OsaiHeader-links a:first-child) {
@@ -82,11 +93,11 @@
   border-top: 1px solid #1b3157;
 }
 
-.rail :global(.TabNavigationMenu-root) {
+:is(.rail, .drawer) :global(.TabNavigationMenu-root) {
   padding: 0;
 }
 
-.rail :global(.TabNavigationItem-menuItem) {
+:is(.rail, .drawer) :global(.TabNavigationItem-menuItem) {
   display: flex;
   align-items: center;
   position: relative;
@@ -99,18 +110,18 @@
   font-family: inherit;
 }
 
-.rail :global(.TabNavigationItem-menuItem:hover) {
+:is(.rail, .drawer) :global(.TabNavigationItem-menuItem:hover) {
   background: #ffffff10;
   opacity: 1;
   color: #fff;
 }
 
-.rail :global(.TabNavigationItem-selected) {
+:is(.rail, .drawer) :global(.TabNavigationItem-selected) {
   background: #1b3157;
   color: #fff;
 }
 
-.rail :global(.TabNavigationItem-selected)::before {
+:is(.rail, .drawer) :global(.TabNavigationItem-selected)::before {
   content: "";
   position: absolute;
   left: -14px;
@@ -121,7 +132,7 @@
   background: #8fb0ff;
 }
 
-.rail :global(.TabNavigationItem-icon) {
+:is(.rail, .drawer) :global(.TabNavigationItem-icon) {
   display: grid;
   place-items: center;
   opacity: 1;
@@ -130,30 +141,32 @@
   margin-right: 14px;
 }
 
-.rail :global(.TabNavigationItem-icon svg) {
+:is(.rail, .drawer) :global(.TabNavigationItem-icon svg) {
   width: 20px;
   height: 20px;
   top: 0;
+  fill: none;
   color: currentColor;
   transform: none;
 }
 
-.rail :global(.TabNavigationItem-navText),
-.rail :global(.TabNavigationSubItem-root) {
+:is(.rail, .drawer) :global(.TabNavigationItem-navText),
+:is(.rail, .drawer) :global(.TabNavigationSubItem-root) {
   color: inherit;
   font: 500 15px/1.35 var(--rail-sans);
 }
 
-.rail :global(.TabNavigationItem-selected .TabNavigationItem-navText) {
+:is(.rail, .drawer) :global(.TabNavigationItem-selected .TabNavigationItem-navText) {
+  color: #fff;
   font-weight: 700;
 }
 
-.rail :global(.TabNavigationItem-subItemOverride) {
+:is(.rail, .drawer) :global(.TabNavigationItem-subItemOverride) {
   min-height: 36px;
   padding-left: 48px;
 }
 
-.rail :global(.TabNavigationSubItem-root) {
+:is(.rail, .drawer) :global(.TabNavigationSubItem-root) {
   width: auto;
   padding: 0;
   font-size: 14px;
@@ -187,7 +200,31 @@
   white-space: nowrap;
 }
 
+.drawer:global(.Drawer-paper) {
+  --rail-text: #c4cfe3;
+  --rail-sans: "Public Sans Variable", "Public Sans", system-ui, sans-serif;
+  background: #0a1730;
+  color: var(--rail-text);
+  font-family: var(--rail-sans);
+}
+
+.drawer:global(.Drawer-paper) :global(.NavigationDrawer-actions button),
+.drawer:global(.Drawer-paper) :global(.NavigationDrawer-siteLinks a) {
+  color: inherit;
+}
+
+.drawer :global(.NavigationDrawer-siteLinks) {
+  padding-bottom: 8px;
+  border-color: #1b3157;
+}
+
+.drawer :global(.NavigationDrawer-drawerNavigationMenuUncompressed) {
+  width: auto;
+  padding: 12px 14px 20px;
+}
+
 .rail :focus-visible,
+.drawer :focus-visible,
 .masthead :focus-visible {
   outline: 2px solid #8fb0ff;
   outline-offset: -2px;
@@ -210,6 +247,14 @@
 .feed :global(.SingleColumnSection-root) {
   max-width: 760px;
   width: 100%;
+}
+
+.feed :global(.SingleColumnSection-root:empty) {
+  display: none;
+}
+
+.feed :global(.LWHome-sideItems) {
+  max-width: 320px;
 }
 
 .sheet {
@@ -262,6 +307,10 @@
   color: var(--rail-dim);
   opacity: 1;
   background: transparent;
+}
+
+.settingsIcon {
+  pointer-events: none;
 }
 
 .sheetHeader :global(.LWHomePost-controlButton:hover) {
@@ -404,6 +453,7 @@
   }
 
   .rail,
+  .feed :global(.LWHome-sideItems),
   .bills,
   .sidebar:has(.bills:only-child) {
     display: none;
@@ -415,6 +465,10 @@
 }
 
 @media (max-width: 599.95px) {
+  .masthead :global(.Header-rightHeaderItems) {
+    padding-inline-start: 6px;
+  }
+
   .masthead :global([data-osai-wordmark-defense]) {
     display: inline;
     margin-inline-start: 4px;
@@ -432,6 +486,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .masthead :global(.Header-rightHeaderItems:has(.SearchBar-root) .UsersMenu-userButtonContents) {
+    max-width: clamp(32px, calc(100vw - 345px), 96px);
   }
 
   .masthead :global(.SearchBar-root:not(:has(.open)) .SearchBar-searchInputArea) {
