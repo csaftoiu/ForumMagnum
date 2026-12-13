@@ -14,7 +14,7 @@ import { useStyles } from '@/components/hooks/useStyles';
 const endSealButtonSize = 44;
 const endSealPadding = 2;
 const endSealBorder = 1;
-export const POST_VOTE_SEAL_HEIGHT = endSealButtonSize + 2 * (endSealPadding + endSealBorder);
+export const POST_VOTE_SEAL_HEIGHT = endSealButtonSize + (2 * (endSealPadding + endSealBorder));
 
 const styles = defineStyles("PostsVoteDefault", (theme: ThemeType) => ({
   voteBlock: {

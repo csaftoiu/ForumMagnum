@@ -9,7 +9,7 @@ import { POST_VOTE_SEAL_HEIGHT } from "../../votes/PostsVoteDefault";
 
 const frontispieceCaptionGap = 3;
 const frontispieceCaptionLineHeight = 15;
-export const FRONTISPIECE_WASH_BOTTOM = POST_VOTE_SEAL_HEIGHT / 2 + frontispieceCaptionGap + frontispieceCaptionLineHeight;
+export const FRONTISPIECE_WASH_BOTTOM = (POST_VOTE_SEAL_HEIGHT / 2) + frontispieceCaptionGap + frontispieceCaptionLineHeight;
 
 const styles = defineStyles("OsaiPostVoteSeal", (theme: ThemeType) => ({
   endSealSection: {
