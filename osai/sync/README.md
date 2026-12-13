@@ -102,3 +102,31 @@ The repository merge already copies reviewed website Markdown and JSON.
 The website's optional lawmakers, bill, lobbying and FEC generators read
 third-party data. The forum refresh does not run those tasks or change those
 snapshots. Repeat this sequence at each authorized refresh.
+
+## One-time Zapto article import
+
+From the reviewed fork main commit, generate a frozen psql input file outside
+the checkout.
+
+    python osai/sync/zapto_posts.py /path/to/zapto-posts.psql
+    sha256sum /path/to/zapto-posts.psql
+
+The exporter uses the public RSS and Markdown listings and reads article
+details anonymously. It preserves publication time, frontpage classification,
+initial score, public attribution and bodies as rendered Markdown. Source tags
+are links to the original tags in each imported body.
+
+Run the frozen input against the isolated Zapto bench first. The default psql
+mode is a read-only collision check. Review the counts and file digest before
+setting `apply=true`. The command below assumes the Zapto connection is already
+configured for psql. In the deployed container, use its existing local role and
+socket via `podman exec -i`.
+
+    psql -X -f /path/to/zapto-posts.psql
+
+After an approved release, run the exact same input on Zapto with
+`psql -X -v apply=true -f /path/to/zapto-posts.psql`. It inserts posts, initial
+revisions and credential-free author records in one transaction. Any matching
+ID, slug, canonical URL or username aborts the transaction, including on an
+attempted second apply. This is a one-time import. Keep the Cloudflare
+comparison and refresh procedure above for that service.

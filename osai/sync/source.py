@@ -95,11 +95,14 @@ def article(text):
     body = re.split(r"(?:^|\n)Top Comments Index\n-+\n", body, maxsplit=1)[0].strip()
     if body.startswith("### Navigation\n"):
         body = ""
+    tags = dict((slug, name) for name, slug in re.findall(
+        rf"^\* +Tag: \[([^\n]*)\]\(/w/({SLUG})\)$", metadata, re.M
+    ))
     return {
         "id": post_id, "slug": slug, "title": header[2:], "author": author(name),
         "date": source_date(date), "url": f"{ORIGIN}/posts/{post_id}/{slug}",
         "body": body, "karma": int(karma),
-        "tags": re.findall(rf"^\* +Tag: \[[^\n]*\]\(/w/({SLUG})\)$", metadata, re.M),
+        "tags": list(tags), "tag_names": tags,
         "frontpage": bool(re.search(r"^\* +(?:Frontpage|Curated)$", metadata, re.M)),
     }
 
@@ -156,7 +159,7 @@ def tag(text, slug, tag_id, wiki_only):
             "url": f"{ORIGIN}/w/{slug}", "wiki_only": wiki_only}
 
 
-def inventory(read=read_public):
+def article_candidates(read=read_public):
     rss = ElementTree.fromstring(read("/feed.xml"))
     if rss.tag != "rss" or rss.find("channel") is None:
         raise ValueError("Unexpected RSS format")
@@ -175,6 +178,11 @@ def inventory(read=read_public):
             candidates.setdefault(slug, slug)
     if not candidates:
         raise ValueError("No articles found in the public RSS and Markdown listings")
+    return candidates
+
+
+def inventory(read=read_public):
+    candidates = article_candidates(read)
     for post_id, slug in QUICKTAKES.items():
         candidates.setdefault(slug, post_id)
 
