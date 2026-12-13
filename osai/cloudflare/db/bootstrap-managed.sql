@@ -3,14 +3,17 @@ SELECT pg_advisory_xact_lock(148223521, 15);
 DO $$
 BEGIN
   IF current_database() <> 'osai_cloudflare'
-     OR session_user <> current_user
+     OR current_user <> (
+       SELECT pg_catalog.pg_get_userbyid(datdba)
+       FROM pg_catalog.pg_database WHERE datname = current_database()
+     )
      OR pg_catalog.to_regclass('public."Users"') IS NOT NULL THEN
-    RAISE EXCEPTION 'Expected the administrator of a fresh isolated osai_cloudflare database';
+    RAISE EXCEPTION 'Expected the durable owner of a fresh isolated osai_cloudflare database';
   END IF;
   IF current_setting('max_connections')::integer
      - current_setting('superuser_reserved_connections')::integer
-     - COALESCE(current_setting('reserved_connections', true)::integer, 0) < 28 THEN
-    RAISE EXCEPTION 'Expected at least 28 unreserved PostgreSQL connections';
+     - COALESCE(current_setting('reserved_connections', true)::integer, 0) < 16 THEN
+    RAISE EXCEPTION 'Expected at least 16 unreserved PostgreSQL connections';
   END IF;
   IF EXISTS (
     SELECT 1
@@ -25,8 +28,8 @@ BEGIN
   END IF;
 END $$;
 
-CREATE ROLE osai_cf_app LOGIN CONNECTION LIMIT 20;
-CREATE ROLE osai_cf_import LOGIN CONNECTION LIMIT 5;
+CREATE ROLE osai_cf_app LOGIN CONNECTION LIMIT 12;
+CREATE ROLE osai_cf_import LOGIN CONNECTION LIMIT 1;
 REVOKE ALL ON DATABASE osai_cloudflare FROM PUBLIC;
 GRANT CONNECT ON DATABASE osai_cloudflare TO osai_cf_app, osai_cf_import;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;

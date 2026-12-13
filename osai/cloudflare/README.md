@@ -128,8 +128,12 @@ fill a slot before routing opens another. Requests in excess of that target use
 the least busy slot after all three slots fill. Next.js static assets use the
 first slot and do not influence scaling. Each replica stops after five minutes
 of inactivity. Verify shutdown and restart through the Cloudflare Containers
-dashboard. Five PostgreSQL connections per replica leave capacity for overlap
-during replacement. The shared database coordinates profile polling across
+dashboard. Managed mode uses three PostgreSQL connections per replica, with a 12-connection
+role cap to allow the three steady replicas and one replacement. Self-managed
+mode keeps five connections per replica. Managed custom-domain deployments
+place the containers in `ENAM` for the us-east-1 database. When configuring a
+new deployment in a different database region, match the container placement
+constraint and router hint to the database geography. The shared database coordinates profile polling across
 replicas.
 
 Clients can retry safe reads after a cold-start 503. Investigate the result of a

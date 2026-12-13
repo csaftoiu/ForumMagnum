@@ -35,7 +35,7 @@ export class ForumContainer extends Container {
     ...Object.fromEntries(containerEnvNames
       .filter((name) => typeof this.env[name] === "string")
       .map((name) => [name, this.env[name]])),
-    PG_MAX_CONNECTIONS: "5",
+    PG_MAX_CONNECTIONS: this.env.FORUM_DB_MODE === "managed" ? "3" : "5",
   };
   starting;
 
@@ -195,7 +195,7 @@ export default {
     headers.set("X-Forwarded-Host", url.host);
     headers.set("X-Forwarded-Proto", url.protocol.slice(0, -1));
     headers.set("X-Forwarded-Port", url.port || (url.protocol === "https:" ? "443" : "80"));
-    const router = env.FORUM_ROUTER.getByName("forum", { locationHint: "weur" });
+    const router = env.FORUM_ROUTER.getByName("forum", { locationHint: managedDatabase ? "enam" : "weur" });
     return router.fetch(new Request(url, new Request(request, { headers })));
   },
 };

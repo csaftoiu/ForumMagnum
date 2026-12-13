@@ -39,6 +39,9 @@ if (customDomain) {
   config.workers_dev = false;
   config.routes = [{ pattern: url.hostname, custom_domain: true }];
   config.vars.FORUM_DB_MODE = "managed";
+  for (const container of config.containers) {
+    container.constraints = { regions: ["ENAM"] };
+  }
 }
 for (const container of config.containers) {
   container.image = resolvePath(container.image);
