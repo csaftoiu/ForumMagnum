@@ -1,4 +1,4 @@
-import { lessWrongCommunityContentSetting } from "@/lib/instanceSettings";
+import { lessWrongCommunityContentSetting, siteThemeSetting } from "@/lib/instanceSettings";
 import { useForumType } from '@/components/hooks/useForumType';
 import React from 'react';
 import { registerComponent } from '@/lib/vulcan-lib/components';
@@ -159,7 +159,7 @@ export const LWBackgroundImage = () => {
   const hideGlobeCookie = cookies[HIDE_SOLSTICE_GLOBE_COOKIE] === "true";
 
   const standaloneNavigation = isRouteWithLeftNavigationColumn(pathname);
-  const defaultImage = standaloneNavigation && lessWrongCommunityContentSetting.get(forumType) ? <div className={classes.imageColumn}>
+  const defaultImage = standaloneNavigation && siteThemeSetting.get(forumType) !== 'osai' && lessWrongCommunityContentSetting.get(forumType) ? <div className={classes.imageColumn}>
     {/* Background image shown in the top-right corner of LW. The
     * loading="lazy" prevents downloading the image if the
     * screen-size is such that the image will be hidden by a

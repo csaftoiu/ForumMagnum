@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { useForumType } from '@/components/hooks/useForumType';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
 import { breakpoints } from '@/lib/breakpoints';
@@ -6,7 +6,10 @@ import { mainSiteUrlSetting } from '@/lib/instanceSettings';
 import { getAllTagsPath } from '@/lib/pathConstants';
 import { Link } from '@/lib/reactRouterWrapper';
 import { osaiNavyText } from './osaiColors';
-import OsaiLogo from './OsaiLogo';
+import { OsaiHeaderWordmark } from './OsaiHeaderShell';
+import { useLocation } from '@/lib/routeUtil';
+import { osaiAccountLinkProps } from '@/lib/auth/osaiAccountLinks';
+import { OsaiSharedAuthContext } from '@/components/layout/OsaiSharedAuth';
 
 const styles = defineStyles('OsaiHeader', (theme: ThemeType) => ({
   root: {
@@ -20,28 +23,10 @@ const styles = defineStyles('OsaiHeader', (theme: ThemeType) => ({
   brand: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: 10,
     minHeight: 44,
     color: theme.palette.text.alwaysWhite,
-    fontSize: 20,
-    lineHeight: 1,
-    whiteSpace: 'nowrap',
     '&:hover': {
       opacity: 0.85,
-    },
-  },
-  osai: {
-    fontWeight: 850,
-    letterSpacing: '0.02em',
-  },
-  defense: {
-    marginLeft: 6,
-    fontFamily: theme.palette.fonts.headerStack,
-    fontSize: 22,
-    fontStyle: 'italic',
-    fontWeight: 600,
-    [breakpoints.down('xs')]: {
-      display: 'none',
     },
   },
   links: {
@@ -64,14 +49,29 @@ const styles = defineStyles('OsaiHeader', (theme: ThemeType) => ({
       opacity: 1,
     },
   },
+  account: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+    fontFamily: theme.palette.fonts.sansSerifStack,
+    fontSize: 14,
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+  },
+  signIn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    minHeight: 44,
+    padding: '0 6px',
+    color: theme.palette.text.alwaysWhite,
+  },
   join: {
     display: 'inline-flex',
     alignItems: 'center',
     alignSelf: 'center',
-    height: 40,
-    marginLeft: 8,
-    marginRight: 8,
-    padding: '0 18px',
+    minHeight: 44,
+    marginInlineEnd: 8,
+    padding: '0 14px',
     borderRadius: 20,
     background: theme.palette.buttons.alwaysPrimary,
     color: theme.palette.text.alwaysWhite,
@@ -91,27 +91,26 @@ export const OsaiHeaderBrand = () => {
   const { forumType } = useForumType();
   const mainSiteUrl = mainSiteUrlSetting.get(forumType);
 
-  const brand = <>
-    <OsaiLogo size={32} />
-    <span><span className={classes.osai}>OSAI</span><span className={classes.defense}>Defense</span></span>
-  </>;
-
   return <div className={classes.root}>
-    {mainSiteUrl
-      ? <a href={`${mainSiteUrl}/`} className={classes.brand} aria-label="OSAI Defense main site">{brand}</a>
-      : <Link to="/" className={classes.brand} aria-label="OSAI Defense forum, home">{brand}</Link>}
-    <nav className={classes.links} aria-label="OSAI Defense">
+    <Link to="/" className={classes.brand} aria-label="OSAI Defense Forum & Wiki home">
+      <OsaiHeaderWordmark />
+    </Link>
+    <nav className={classes.links} aria-label="Forum links">
       <Link to="/" className={classes.link}>Forum</Link>
       <Link to={getAllTagsPath()} className={classes.link}>Wiki</Link>
-      {mainSiteUrl && <>
-        <a href={`${mainSiteUrl}/policy-tracker/`} className={classes.link}>Policy tracker</a>
-        <a href={`${mainSiteUrl}/`} className={classes.link}>Main site</a>
-      </>}
+      {mainSiteUrl && <a href={`${mainSiteUrl}/policy-tracker/`} className={classes.link}>Policy tracker</a>}
     </nav>
   </div>;
 };
 
-export const OsaiJoinButton = () => {
+export const OsaiHeaderGuestControls = () => {
   const classes = useStyles(styles);
-  return <Link to="/login?signup=true" className={classes.join}>Join</Link>;
+  const sharedAuth = useContext(OsaiSharedAuthContext);
+  const { location: { pathname, search, hash } } = useLocation();
+  const returnTo = pathname + search + hash;
+
+  return <div className={classes.account}>
+    <a className={classes.signIn} data-testid="user-login-button" {...osaiAccountLinkProps("signin", returnTo, sharedAuth)}>Sign in</a>
+    <a className={classes.join} {...osaiAccountLinkProps("signup", returnTo, sharedAuth)}>Join</a>
+  </div>;
 };

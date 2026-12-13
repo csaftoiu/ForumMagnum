@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { useForumType } from '@/components/hooks/useForumType';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
 import { useCurrentUser } from '@/components/common/withUser';
 import SingleColumnSection from '@/components/common/SingleColumnSection';
 import { homeIntroSetting } from '@/lib/instanceSettings';
-import { Link } from '@/lib/reactRouterWrapper';
+import { useLocation } from '@/lib/routeUtil';
+import { osaiAccountLinkProps } from '@/lib/auth/osaiAccountLinks';
+import { OsaiSharedAuthContext } from '@/components/layout/OsaiSharedAuth';
 import { breakpoints } from '@/lib/breakpoints';
 import { osaiNavy, osaiNavyAccent, osaiNavyText } from './osaiColors';
 import OsaiLogo from './OsaiLogo';
@@ -88,6 +90,8 @@ const HomeIntro = () => {
   const classes = useStyles(styles);
   const { forumType } = useForumType();
   const currentUser = useCurrentUser();
+  const sharedAuth = useContext(OsaiSharedAuthContext);
+  const { location: { pathname, search, hash } } = useLocation();
   const intro = homeIntroSetting.get(forumType);
   if (!intro || currentUser) return null;
 
@@ -98,7 +102,7 @@ const HomeIntro = () => {
         <h1 className={classes.title}>{intro.title}</h1>
         <p className={classes.text}>{intro.text}</p>
         <div className={classes.actions}>
-          <Link to="/login?signup=true" className={classes.button}>Create an account</Link>
+          <a {...osaiAccountLinkProps("signup", pathname + search + hash, sharedAuth)} className={classes.button}>Create an account</a>
           <a href={intro.aboutUrl} className={classes.link}>{intro.aboutLabel}</a>
         </div>
       </div>

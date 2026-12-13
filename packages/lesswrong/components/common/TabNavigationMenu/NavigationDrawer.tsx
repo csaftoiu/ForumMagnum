@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import classNames from 'classnames';
 import type { ToCData } from '../../../lib/tableOfContents';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
@@ -20,6 +20,35 @@ const styles = defineStyles("NavigationDrawer", (theme: ThemeType) => ({
     },
     overflow:"hidden",
   },
+  contents: {
+    display: "flex",
+    flexDirection: "column",
+    height: "100%",
+  },
+  actions: {
+    display: "flex",
+    paddingInline: 12,
+    flexShrink: 0,
+    gap: 8,
+    "& button": {
+      minHeight: 44,
+      border: 0,
+      background: "transparent",
+      cursor: "pointer",
+      color: theme.palette.text.normal,
+      font: "inherit",
+    },
+  },
+  sidebarToggle: {
+    [breakpoints.down('sm')]: {
+      display: "none",
+    },
+  },
+  panels: {
+    position: "relative",
+    flexGrow: 1,
+    minHeight: 0,
+  },
   drawerNavigationMenuUncompressed: {
     left:0,
     width:260,
@@ -37,6 +66,7 @@ const styles = defineStyles("NavigationDrawer", (theme: ThemeType) => ({
     paddingBottom: 8,
     borderRight: theme.palette.border.faint,
     height:"100%",
+    overflowY: "auto",
     color: theme.palette.grey[600],
     [breakpoints.up('md')]: {
       display:"none"
@@ -45,6 +75,7 @@ const styles = defineStyles("NavigationDrawer", (theme: ThemeType) => ({
   tableOfContents: {
     padding: "16px 0 16px 16px",
     position:"absolute",
+    top: 0,
     overflowY:"auto",
     left:55,
     maxWidth: 247,
@@ -55,41 +86,59 @@ const styles = defineStyles("NavigationDrawer", (theme: ThemeType) => ({
   },
 }))
 
-const NavigationDrawer = ({open, handleClose, toc}: {
+const NavigationDrawer = ({id, open, handleClose, toc, sidebarToggle}: {
+  id: string,
   open: boolean,
-  handleOpen: () => void,
   handleClose: () => void,
   toc: ToCData|null,
+  sidebarToggle?: { hidden: boolean, toggle: () => void },
 }) => {
   const classes = useStyles(styles);
-  const showToc = toc && toc.sections
+  const showToc = !!toc?.sections;
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) handleClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, handleClose]);
 
   return <Drawer
     open={open}
-    onClose={(event) => handleClose()}
+    onClose={handleClose}
     paperClassName={showToc ? classes.paperWithToC : classes.paperWithoutToC}
   >
-    <div className={classNames(
-      classes.drawerNavigationMenuUncompressed,
-      {[classes.hideOnMobile]: showToc}
-    )}>
-      <TabNavigationMenu onClickSection={handleClose}/>
+    <div id={id} className={classes.contents} inert={!open}>
+      <div className={classes.actions}>
+        <button type="button" autoFocus onClick={handleClose}>Close menu</button>
+        {sidebarToggle && <button type="button" className={classes.sidebarToggle} onClick={sidebarToggle.toggle}>
+          {sidebarToggle.hidden ? "Show sidebar" : "Hide sidebar"}
+        </button>}
+      </div>
+      <div className={classes.panels}>
+        <div className={classNames(
+          classes.drawerNavigationMenuUncompressed,
+          {[classes.hideOnMobile]: showToc}
+        )}>
+          <TabNavigationMenu inDrawer onClickSection={handleClose} />
+        </div>
+        {toc?.sections && <>
+          <div className={classes.drawerNavigationMenuCompressed}>
+            <TabNavigationMenuCompressed onClickSection={handleClose}/>
+          </div>
+          <div className={classes.tableOfContents}>
+            <TableOfContentsList
+              tocSections={toc.sections}
+              title={null}
+              onClickSection={handleClose}
+            />
+          </div>
+        </>}
+      </div>
     </div>
-    {showToc && <React.Fragment>
-      <div className={classes.drawerNavigationMenuCompressed}>
-        <TabNavigationMenuCompressed onClickSection={handleClose}/>
-      </div>
-      <div className={classes.tableOfContents}>
-        <TableOfContentsList
-          tocSections={toc.sections}
-          title={null}
-          onClickSection={() => handleClose()}
-        />
-      </div>
-    </React.Fragment>}
-  </Drawer>
-}
+  </Drawer>;
+};
 
 export default NavigationDrawer;
-
-

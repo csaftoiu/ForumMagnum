@@ -22,7 +22,7 @@ const TabNavigationMenuCompressed = ({onClickSection}: {
   const classes = useStyles(styles);
   return (
     <div className={classes.root}>
-      <TabNavigationMenuContext.Provider value={{variant: 'compressed', onClickItem: onClickSection}}>
+      <TabNavigationMenuContext.Provider value={{inDrawer: true, variant: 'compressed', onClickItem: onClickSection}}>
         <TabNavigationMenuItems />
       </TabNavigationMenuContext.Provider>
     </div>

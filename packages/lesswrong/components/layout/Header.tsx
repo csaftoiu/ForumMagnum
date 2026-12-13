@@ -1,5 +1,5 @@
 import { useForumType } from '@/components/hooks/useForumType';
-import React, { use, createContext, useContext, useState, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import React, { use, createContext, useContext, useState, useCallback, useEffect, useId, useMemo, useRef, useSyncExternalStore } from 'react';
 import { registerComponent } from '../../lib/vulcan-lib/components';
 import Headroom from '../../lib/react-headroom'
 import IconButton from '@/lib/vendor/@material-ui/core/src/IconButton';
@@ -17,7 +17,9 @@ import NotificationsMenuButton from "../notifications/NotificationsMenuButton";
 import { ICON_ONLY_NAVIGATION_BREAKPOINT } from "@/components/common/TabNavigationMenu/NavigationStandalone";
 import NavigationDrawer from "@/components/common/TabNavigationMenu/NavigationDrawer";
 import { KarmaChangeNotifier } from "../users/karmaChanges/KarmaChangeNotifier";
-import { OsaiLogo, OsaiSiteNav } from "./OsaiSiteBrand";
+import { OsaiHeaderBrand, OsaiHeaderGuestControls } from "../osai/OsaiHeader";
+import { OsaiSharedAuthContext } from "./OsaiSharedAuth";
+import { siteThemeSetting } from "@/lib/instanceSettings";
 import ForumIcon from "@/components/common/ForumIcon";
 import { isHomeRoute } from '@/lib/routeChecks';
 import NotificationsMenu from "../notifications/NotificationsMenu";
@@ -63,9 +65,6 @@ const textColorOverrideStyles = ({
 }) => ({
   color,
   boxShadow: 'none',
-  "& .Header-titleLink": {
-    color,
-  },
   "& .HeaderSubtitle-subtitle": {
     color,
   },
@@ -183,30 +182,6 @@ export const styles = defineStyles("Header", (theme: ThemeType) => ({
       display: "none"
     }
   },
-  title: {
-    display: "flex",
-    overflow: "hidden",
-    flexGrow: 1,
-    flexShrink: 1,
-    position: "relative",
-    alignItems: "center",
-    color: theme.palette.text.secondary,
-  },
-  titleLink: {
-    color: theme.palette.text.bannerAdOverlay,
-    fontSize: 19,
-    '&:hover, &:active': {
-      textDecoration: 'none',
-      opacity: 0.7,
-    },
-    display: 'flex',
-    alignItems: 'center',
-    height: '19px',
-    
-    ...(theme.isAF && {
-      top: 0,
-    }),
-  },
   menuButton: {
     marginLeft: -8,
     marginRight: 8,
@@ -215,11 +190,6 @@ export const styles = defineStyles("Header", (theme: ThemeType) => ({
     width: 24,
     height: 24,
   },
-  hideLgUp: {
-    [breakpoints.up(ICON_ONLY_NAVIGATION_BREAKPOINT)]: {
-      display:"none !important"
-    }
-  },
   hideMdDown: {
     [breakpoints.down(ICON_ONLY_NAVIGATION_BREAKPOINT)]: {
       display:"none !important"
@@ -227,16 +197,6 @@ export const styles = defineStyles("Header", (theme: ThemeType) => ({
   },
   hideSmDown: {
     [breakpoints.down('sm')]: {
-      display: "none !important",
-    },
-  },
-  hideXsDown: {
-    [breakpoints.down('xs')]: {
-      display: "none !important",
-    },
-  },
-  hideSmUp: {
-    [breakpoints.up('sm')]: {
       display: "none !important",
     },
   },
@@ -356,6 +316,10 @@ const Header = ({
   backgroundColor?: string,
 }) => {
   const classes = useStyles(styles);
+  const { forumType } = useForumType();
+  const sharedAuth = useContext(OsaiSharedAuthContext);
+  const menuButtonRef = useRef<HTMLElement>(null);
+  const drawerId = useId();
   const [navigationOpen, setNavigationOpenState] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationHasOpened, setNotificationHasOpened] = useState(false);
@@ -368,7 +332,7 @@ const Header = ({
   const toc = useGetToC();
   const { captureEvent } = useTracking()
   const { notificationsOpened } = useUnreadNotifications();
-  const { pathname, hash, location } = useLocation();
+  const { pathname, hash } = useLocation();
   let headerStyle = { ...(backgroundColor ? { backgroundColor } : {}) };
 
   const { hideNavigationSidebar, setHideNavigationSidebar } = use(HideNavigationSidebarContext)!;
@@ -397,10 +361,15 @@ const Header = ({
     }
   }, [pathname, hash]);
 
-  const setNavigationOpen = (open: boolean) => {
+  const setNavigationOpen = useCallback((open: boolean) => {
     setNavigationOpenState(open);
-    captureEvent("navigationBarToggle", {open: open})
-  }
+    captureEvent("navigationBarToggle", {open});
+  }, [captureEvent]);
+
+  const closeNavigation = useCallback(() => {
+    setNavigationOpen(false);
+    menuButtonRef.current?.focus();
+  }, [setNavigationOpen]);
 
   const handleSetNotificationDrawerOpen = useCallback(async (isOpen: boolean): Promise<void> => {
     if (!isLoggedIn) return;
@@ -435,71 +404,26 @@ const Header = ({
     setSearchOpenState(isOpen);
   }, [captureEvent]);
 
-  const navigationMenuButton = (
-    // The navigation menu button either toggles a free floating sidebar, opens
-    // a drawer with site navigation, or a drawer with table of contents. (This
-    // is structured a little oddly because the hideSmDown/hideMdUp filters
-    // cause a misalignment if they're in the wrong part of the tree.)
-    <React.Fragment>
-      {toc?.sectionData?.sections
-        ? <>
-            <div className={classes.hideSmDown}>
-              <IconButton
-                className={classNames(
-                  classes.menuButton,
-                  {[classes.hideLgUp]: standaloneNavigationPresent && unFixed}
-                )}
-                color="inherit"
-                aria-label="Menu"
-                onClick={()=>setNavigationOpen(true)}
-              >
-                <ForumIcon icon="Menu" className={classes.icon} />
-              </IconButton>
-            </div>
-            <div className={classes.hideMdUp}>
-              <IconButton
-                className={classNames(
-                  classes.menuButton,
-                  {[classes.hideLgUp]: standaloneNavigationPresent && unFixed}
-                )}
-                color="inherit"
-                aria-label="Menu"
-                onClick={()=>setNavigationOpen(true)}
-              >
-                <TocIcon className={classes.icon} />
-              </IconButton>
-            </div>
-          </>
-        : <IconButton
-            className={classNames(
-              classes.menuButton,
-              {[classes.hideLgUp]: standaloneNavigationPresent && unFixed}
-            )}
-            color="inherit"
-            aria-label="Menu"
-            onClick={()=>setNavigationOpen(true)}
-          >
-            <ForumIcon icon="Menu" className={classes.icon} />
-          </IconButton>
-      }
-      {standaloneNavigationPresent && unFixed && <IconButton
-        className={classNames(
-          classes.menuButton,
-          classes.hideMdDown
-        )}
-        color="inherit"
-        aria-label="Menu"
-        onClick={toggleStandaloneNavigation}
-      >
-        <ForumIcon icon="Menu" className={classes.icon} />
-      </IconButton>}
-    </React.Fragment>
-  )
+  const hasToc = !!toc?.sectionData?.sections;
+  const navigationMenuButton = <IconButton
+    className={classes.menuButton}
+    color="inherit"
+    aria-label="Menu"
+    aria-expanded={navigationOpen}
+    aria-controls={navigationOpen ? drawerId : undefined}
+    onClick={event => {
+      menuButtonRef.current = event.currentTarget;
+      setNavigationOpen(true);
+    }}
+  >
+    <ForumIcon icon="Menu" className={classNames(classes.icon, hasToc && classes.hideSmDown)} />
+    {hasToc && <TocIcon className={classNames(classes.icon, classes.hideMdUp)} />}
+  </IconButton>;
 
-  // Forum-specific controls remain in the toolbar below the shared navigation.
-  const rightHeaderItemsNode = <div className={classNames(classes.rightHeaderItems)}>
+  const rightHeaderItemsNode = <div className={classes.rightHeaderItems}>
     <SearchBar onSetIsActive={setSearchOpen} searchResultsArea={searchResultsArea} />
 
+    {!isLoggedIn && !searchOpen && <OsaiHeaderGuestControls />}
     {isLoggedIn && <>
       <div className={searchOpen ? classes.hideMdDown : undefined}>
         <AnalyticsContext pageSectionContext="usersMenu">
@@ -519,11 +443,15 @@ const Header = ({
 
   // the left side nav menu
   const headerNavigationDrawer = <NavigationDrawer
+    id={drawerId}
     open={navigationOpen}
-    handleOpen={() => setNavigationOpen(true)}
-    handleClose={() => setNavigationOpen(false)}
+    handleClose={closeNavigation}
     toc={toc?.sectionData ?? null}
-  />
+    sidebarToggle={standaloneNavigationPresent ? {
+      hidden: hideNavigationSidebar,
+      toggle: toggleStandaloneNavigation,
+    } : undefined}
+  />;
 
   // the right side notifications menu
   const headerNotificationsMenu = isLoggedIn && (
@@ -544,7 +472,6 @@ const Header = ({
 
   return (
     <AnalyticsContext pageSectionContext="header">
-      <OsaiSiteNav isLoggedIn={isLoggedIn} returnTo={`${location.pathname}${location.search}`} />
       <div className={classes.root}>
         <Headroom
           disableInlineStyles
@@ -560,6 +487,9 @@ const Header = ({
         >
           {showFundraiserBanner && <FundraiserBanner />}
           <header
+            data-osai-auth-origin={sharedAuth?.authOrigin}
+            data-osai-member={isLoggedIn ? "" : undefined}
+            data-osai-theme={siteThemeSetting.get(forumType) === "osai" ? "" : undefined}
             className={classNames(
               classes.appBar,
               useContrastText && classes.appBarDarkBackground,
@@ -570,12 +500,7 @@ const Header = ({
             <div className={classes.toolbar}>
               {navigationMenuButton}
 
-              <div className={classNames(classes.title, classes.hideXsDown)}>
-                <OsaiLogo />
-              </div>
-              <div className={classNames(classes.title, classes.hideSmUp)}>
-                <OsaiLogo showWord={false} />
-              </div>
+              <OsaiHeaderBrand />
               {rightHeaderItemsNode}
             </div>
           </header>

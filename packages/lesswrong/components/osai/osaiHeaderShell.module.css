@@ -1,0 +1,43 @@
+.shell {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding-inline-start: 72px;
+  background: #0a1730;
+  color: #fff;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 20px/1 "Public Sans Variable", "Public Sans", system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.osai {
+  font-weight: 850;
+  letter-spacing: 0.02em;
+}
+
+.defense {
+  margin-inline-start: 6px;
+  font: italic 600 22px/1 "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+}
+
+@media (max-width: 599.95px) {
+  .shell {
+    height: 56px;
+    padding-inline-start: 64px;
+  }
+
+  .defense {
+    display: none;
+  }
+}
+
+@media print {
+  .shell {
+    display: none;
+  }
+}

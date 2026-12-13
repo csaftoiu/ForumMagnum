@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
 interface TabNavigationMenuContextValue {
+  inDrawer?: boolean,
   variant: 'full' | 'iconOnly' | 'compressed',
   onClickItem: (itemId: string) => void,
 }

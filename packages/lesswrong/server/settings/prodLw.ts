@@ -3,6 +3,7 @@
 // those carry LessWrong's third-party keys (Mapbox, Stripe, LogRocket, Intercom,
 // CKEditor cloud, Cloudinary, Recombee).
 const forumUrl = process.env.OSAI_FORUM_URL;
+const mainSiteUrl = new URL(process.env.OSAI_WWW_URL ?? "https://osaid.io").origin;
 
 export const prodLw = {
   forumType: "LessWrong",
@@ -12,6 +13,14 @@ export const prodLw = {
   osaiLegacyNavigation: process.env.OSAI_CHAT_URL === "https://osai-defense-chat.zapto.org",
   ...(process.env.OSAI_FORUM_INCLUDE_PERSONAL_BLOGS === "true" ? { personalBlogDefaultFilterMode: "Default" } : {}),
   tagline: "A wiki about defending open-source AI models",
+  siteTheme: "osai",
+  mainSiteUrl,
+  homeIntro: {
+    title: "Join the debate over open models",
+    text: "Anyone can read. Create a free account to post, reply and vote.",
+    aboutLabel: "About OSAI Defense",
+    aboutUrl: `${mainSiteUrl}/about/`,
+  },
   faviconUrl: "/osai-favicon.svg",
   forumSettings: {
     headerTitle: "OSAI DEFENDERS",

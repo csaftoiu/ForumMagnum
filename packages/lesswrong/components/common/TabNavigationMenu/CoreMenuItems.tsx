@@ -12,17 +12,17 @@ import TabNavigationItem from './TabNavigationItem';
 
 // The navigation for a site with lessWrongCommunityContent off: only pages
 // that hold the site's own content.
-const CoreMenuItems = () => {
+const CoreMenuItems = ({ hideHome = false }: { hideHome?: boolean }) => {
   const { forumType } = useForumType();
   const intro = homeIntroSetting.get(forumType);
   return <>
-    <TabNavigationItem
+    {!hideHome && <TabNavigationItem
       id="home"
       title="Home"
       link="/"
       icon={homeIcon}
       tooltip="Latest posts, comments and curated content."
-    />
+    />}
     <TabNavigationItem
       id="allPosts"
       title="All Posts"

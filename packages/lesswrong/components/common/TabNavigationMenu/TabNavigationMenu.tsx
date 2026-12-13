@@ -32,8 +32,9 @@ const styles = defineStyles("TabNavigationMenu", (theme: ThemeType) => ({
     },
 }));
 
-const TabNavigationMenu = ({ onClickSection, transparentBackground, iconOnlyNavigationEnabled }: {
+const TabNavigationMenu = ({ onClickSection, transparentBackground, iconOnlyNavigationEnabled, inDrawer }: {
   onClickSection?: () => void,
+  inDrawer?: boolean,
   transparentBackground?: boolean,
   iconOnlyNavigationEnabled?: boolean,
 }) => {
@@ -52,6 +53,7 @@ const TabNavigationMenu = ({ onClickSection, transparentBackground, iconOnlyNavi
           [classes.navSidebarTransparent]: transparentBackground,
         })}>
           <TabNavigationMenuContext.Provider value={{
+            inDrawer,
             variant: iconOnly ? 'iconOnly' : 'full',
             onClickItem: handleClick,
           }}>

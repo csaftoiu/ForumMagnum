@@ -14,6 +14,8 @@ import { registerComponent } from "../../lib/vulcan-lib/components";
 import AnalyticsInViewTracker from "./AnalyticsInViewTracker";
 import SingleColumnSection from "./SingleColumnSection";
 import QuickTakesSection from "../quickTakes/QuickTakesSection";
+import HomeIntro from '../osai/HomeIntro';
+import HomeSidebar from '../osai/HomeSidebar';
 import LWHomePosts from "./LWHomePosts";
 import UltraFeed from "../ultraFeed/UltraFeed";
 import { StructuredData } from './StructuredData';
@@ -87,6 +89,8 @@ const LWHome = ({ spotlight }: {
       <AnalyticsContext pageContext="homePage">
         <StructuredData generate={() => getStructuredData(forumType)}/>
         <UpdateLastVisitCookie />
+        <HomeSidebar />
+        <HomeIntro />
         {/* OSAI Defense: no LessWrong annual-review widget on the front page. */}
         {!petrovDayRitualActive && <SingleColumnSection>
           {spotlight}

@@ -14,7 +14,6 @@ import { googleTagManagerId, siteThemeSetting } from '@/lib/instanceSettings';
 import { osaiNavy } from '../osai/osaiColors';
 import { globalStyles } from '../../themes/globalStyles/globalStyles';
 import { excalidrawFontFaces } from '@/lib/lexical/excalidrawFontFaces';
-import { osaiFontFaces } from '../../themes/osaiTheme';
 import { DisableNoKibitzContextProvider } from '@/components/common/sharedContexts';
 // enable during ACX Everywhere
 // import { HIDE_MAP_COOKIE } from '@/lib/cookies/cookies';
@@ -106,7 +105,6 @@ const styles = defineStyles("Layout", (theme: ThemeType) => ({
         fontFamily: "ETBookRoman",
         src: "url('/fonts/et-book-roman-line-figures.woff') format('woff')",
       },
-      ...osaiFontFaces,
       ...excalidrawFontFaces,
     ],
     // Hide the CKEditor table alignment menu

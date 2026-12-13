@@ -1,53 +1,36 @@
-import React from 'react';
-import { getAllTagsPath } from '@/lib/pathConstants';
+import React, { useContext } from 'react';
 import { useForumType } from '@/components/hooks/useForumType';
 import { lessWrongCommunityContentSetting } from '@/lib/instanceSettings';
 import CoreMenuItems from './CoreMenuItems';
 
 import { compassIcon } from '../../icons/compassIcon';
 import { questionsGlobeIcon } from '../../icons/questionsGlobeIcon';
-import { conceptsIcon } from '../../icons/conceptsIcon';
 import { BookIcon } from '../../icons/bookIcon'
 import { allPostsIcon } from '../../icons/allPostsIcon';
 import { AboutQuestionIcon } from '../../icons/aboutQuestionIcon';
 
 import TabNavigationDivider from './TabNavigationDivider';
 import TabNavigationItem from './TabNavigationItem';
-import { getOsaiSites, ROCKET_CHAT_LIVE } from '../../layout/OsaiSiteBrand';
+import { getOsaiSites } from '../../layout/OsaiSiteBrand';
+import { OsaiSharedAuthContext } from '../../layout/OsaiSharedAuth';
+import { useTabNavigationMenuContext } from './TabNavigationMenuContext';
+import { homeIcon } from '../../osai/homeIcon';
 import ForumIcon from '../ForumIcon';
 
-// OSAI Defenders: the forum and wiki only; LessWrong's library, events and
-// promotions are not part of this site.
-const LessWrongMenuItems = () => {
+const OsaiSiteMenuItems = () => {
   const sites = getOsaiSites();
+  const sharedAuth = useContext(OsaiSharedAuthContext);
   return <>
-    <TabNavigationItem
-      id="home"
-      title="Home"
-      link="/"
-      icon={compassIcon}
-      tooltip="Latest posts and comments."
-    />
-    <TabNavigationItem
-      id="allPosts"
-      title="All Posts"
-      link="/allPosts"
-      icon={allPostsIcon}
-      tooltip="See all posts, filtered and sorted however you like."
-    />
-    <TabNavigationItem
-      id="concepts"
-      title="Wiki"
-      link={getAllTagsPath()}
-      icon={conceptsIcon}
-      tooltip="The OSAI Defenders wiki: every page and topic."
-    />
-    {/* The other OSAI Defense sites. */}
     <TabNavigationDivider />
-    {/* Icons are required: the compact phone drawer shows icon items only. */}
-    <TabNavigationItem id="osaiWebsite" title="Website" link={sites.website} icon={<ForumIcon icon="Link" />} tooltip="OSAI Defense website" />
-    <TabNavigationItem id="osaiChat" title={ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"} link={sites.chat} icon={<ForumIcon icon="ChatBubbleLeftRight" />} tooltip="OSAI Defense chat (Mattermost)" />
-    {ROCKET_CHAT_LIVE && <TabNavigationItem id="osaiRocket" title="Rocket.Chat" link={sites.rocket} icon={<ForumIcon icon="Comment" />} tooltip="OSAI Defense chat (Rocket.Chat)" />}
+    <nav aria-label="OSAI Defense sites">
+      <TabNavigationItem id="osaiWebsite" title="Website" link={sharedAuth?.websiteOrigin ?? sites.website}
+        icon={<ForumIcon icon="Link" />} sameTab />
+      <TabNavigationItem id="home" title="Forum & Wiki" link="/" icon={homeIcon} currentSite />
+      <TabNavigationItem id="osaiChat" title="Mattermost" link={sharedAuth?.mattermostOrigin ?? sites.chat}
+        icon={<ForumIcon icon="ChatBubbleLeftRight" />} sameTab />
+      <TabNavigationItem id="osaiRocket" title="Rocket.Chat" link={sharedAuth?.rocketOrigin ?? sites.rocket}
+        icon={<ForumIcon icon="Comment" />} sameTab />
+    </nav>
   </>;
 };
 
@@ -96,8 +79,16 @@ const AlignmentForumMenuItems = () => <>
 
 const TabNavigationMenuItems = () => {
   const { isAF, forumType } = useForumType();
-  if (!lessWrongCommunityContentSetting.get(forumType)) return <CoreMenuItems />;
-  return isAF ? <AlignmentForumMenuItems /> : <LessWrongMenuItems />;
+  const { inDrawer } = useTabNavigationMenuContext();
+
+  if (forumType === 'LessWrong') {
+    return <>
+      <CoreMenuItems hideHome={inDrawer} />
+      {inDrawer && <OsaiSiteMenuItems />}
+    </>;
+  }
+  if (isAF && lessWrongCommunityContentSetting.get(forumType)) return <AlignmentForumMenuItems />;
+  return <CoreMenuItems />;
 };
 
 export default TabNavigationMenuItems;

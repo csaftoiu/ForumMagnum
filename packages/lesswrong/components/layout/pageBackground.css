@@ -26,7 +26,7 @@ body.creamBackground.theme-default {
   color-scheme: light only;
   --page-background: #fbf8f1;
 }
-body.creamBackground.theme-default header {
+body.creamBackground.theme-default header:not([data-osai-theme]) {
   background-color: rgba(251, 248, 241, 0.92) !important;
 }
 body.whiteBackground.theme-dark {
@@ -54,7 +54,7 @@ body.creamBackground.theme-dark {
   body.creamBackground.theme-auto {
     --page-background: #fbf8f1;
   }
-  body.creamBackground.theme-auto header {
+  body.creamBackground.theme-auto header:not([data-osai-theme]) {
     background-color: rgba(251, 248, 241, 0.92) !important;
   }
 }

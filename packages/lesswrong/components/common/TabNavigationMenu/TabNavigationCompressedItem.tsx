@@ -32,16 +32,20 @@ const styles = defineStyles("TabNavigationCompressedItem", (theme: ThemeType) =>
   },
 }))
 
-const TabNavigationCompressedItem = ({id, link, icon, tooltip, onClick}: {
+const TabNavigationCompressedItem = ({id, title, currentSite, link, icon, tooltip, onClick}: {
   id: string,
+  title: string,
+  currentSite?: true,
   link: string,
   icon: React.ReactNode,
   tooltip?: React.ReactNode,
   onClick: (event: React.MouseEvent) => void,
 }) => {
   const classes = useStyles(styles);
-  return <LWTooltip placement='right-start' title={tooltip || ''}>
+  return <LWTooltip placement='right-start' title={tooltip || title}>
     <MenuItemLink
+      ariaLabel={title}
+      ariaCurrent={currentSite}
       onClick={onClick}
       to={link}
     >

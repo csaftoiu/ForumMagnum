@@ -11,6 +11,7 @@
 
 const sansSerifStack = [
   'GreekFallback', // Ensures that greek letters render consistently
+  '"Public Sans Variable"',
   '"Public Sans"',
   'system-ui',
   '-apple-system',
@@ -22,26 +23,12 @@ const sansSerifStack = [
 ].join(',');
 
 const serifStack = [
+  '"Source Serif 4 Variable"',
   '"Source Serif 4"',
   'Georgia',
   '"Times New Roman"',
   'serif',
 ].join(',');
-
-// Variable fonts, Latin subset, SIL Open Font License (see public/fonts/osai).
-// Declared in Layout's global styles; browsers only download the ones in use.
-// The names need their own quotes: unquoted, "Source Serif 4" is invalid CSS
-// (the 4) and browsers ignore the font.
-export const osaiFontFaces = [
-  { fontFamily: '"Public Sans"', fontStyle: "normal", fontWeight: "100 900", file: "public-sans-latin-wght-normal" },
-  { fontFamily: '"Public Sans"', fontStyle: "italic", fontWeight: "100 900", file: "public-sans-latin-wght-italic" },
-  { fontFamily: '"Source Serif 4"', fontStyle: "normal", fontWeight: "200 900", file: "source-serif-4-latin-wght-normal" },
-  { fontFamily: '"Source Serif 4"', fontStyle: "italic", fontWeight: "200 900", file: "source-serif-4-latin-wght-italic" },
-].map(({ file, ...face }) => ({
-  ...face,
-  fontDisplay: "swap",
-  src: `url('/fonts/osai/${file}.woff2') format('woff2')`,
-}));
 
 export const osaiTheme: SiteThemeSpecification = {
   componentPalette: (dark: boolean) => {
