@@ -163,6 +163,18 @@ async function authenticateProxy(request, token) {
   return crypto.subtle.timingSafeEqual(...values);
 }
 
+// Some existing GET routes issue credentials, revoke sessions, run jobs, or
+// keep credentialed streams open. Ordinary public pages and GraphQL GET
+// queries still use the app's normal anonymous read path.
+const guestBlockedPath = /^\/(?:auth|oauth|login|logout|crosspostLogin|emailToken|resetPassword|resendVerificationEmail|ckeditor-token|admin|api\/(?:cron|mcp|streamGraphql|notificationEvents|research))(?:\/|$)/i;
+
+function guestOnlyResponse(request) {
+  return new Response(request.method === "HEAD" ? null : "Forum sign-in and writes are temporarily unavailable.", {
+    status: 503,
+    headers: { "Cache-Control": "no-store", "Retry-After": "60", "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const incoming = new URL(request.url);
@@ -180,6 +192,21 @@ export default {
 
     const url = new URL(env.OSAI_FORUM_URL);
     const v3 = env.OSAI_SSO_V3 === "true" && !!env.OSAI_AUTH_URL;
+    const guestOnly = env.OSAI_GUEST_ONLY === "true";
+    if (guestOnly) {
+      // A malformed flag combination must never fall back to the legacy verifier.
+      let path;
+      try {
+        path = decodeURIComponent(incoming.pathname).replace(/[\\/]+/g, "/");
+      } catch {
+        return guestOnlyResponse(request);
+      }
+      if (!v3 || !["GET", "HEAD"].includes(request.method) || guestBlockedPath.test(path) ||
+          request.headers.has("Upgrade") || request.headers.has("Next-Action") ||
+          request.headers.has("X-HTTP-Method-Override") || request.headers.has("X-Method-Override")) {
+        return guestOnlyResponse(request);
+      }
+    }
     // Shared-account navigation does not need the database or an app replica.
     if (request.method === "GET" && env.OSAI_AUTH_URL && env.OSAI_CHAT_URL && env.OSAI_WWW_URL &&
         (incoming.pathname === "/auth/osai/go" || incoming.pathname === "/login")) {
@@ -217,7 +244,15 @@ export default {
     ]) {
       headers.delete(header);
     }
-    if (v3 && !url.pathname.startsWith("/auth/osai/") && url.pathname !== "/logout") {
+    if (guestOnly) {
+      const hint = sharedOsaiHint(osaiCookieValue(headers.get("Cookie"), SHARED_OSAI_HINT));
+      for (const header of ["Cookie", "Authorization", "Proxy-Authorization", "loginToken"]) {
+        headers.delete(header);
+      }
+      // The hint cannot authorize a request. Pass it to SSR so the client
+      // does not mistake its existing cookie for a new sign-in and reload.
+      if (hint) headers.set("Cookie", `${SHARED_OSAI_HINT}=${hint}`);
+    } else if (v3 && !url.pathname.startsWith("/auth/osai/") && url.pathname !== "/logout") {
       const cookies = headers.get("Cookie");
       const hint = sharedOsaiHint(osaiCookieValue(cookies, SHARED_OSAI_HINT));
       const boundHint = osaiCookieValue(cookies, FORUM_OSAI_HINT);
@@ -256,6 +291,11 @@ export default {
     headers.set("X-Forwarded-Proto", url.protocol.slice(0, -1));
     headers.set("X-Forwarded-Port", url.port || (url.protocol === "https:" ? "443" : "80"));
     const router = env.FORUM_ROUTER.getByName("forum", { locationHint: managedDatabase ? "enam" : "weur" });
-    return router.fetch(new Request(url, new Request(request, { headers })));
+    const response = await router.fetch(new Request(url, new Request(request, { headers })));
+    if (!guestOnly) return response;
+    const guestResponse = new Response(response.body, response);
+    guestResponse.headers.delete("Set-Cookie");
+    guestResponse.headers.set("Cache-Control", "no-store");
+    return guestResponse;
   },
 };

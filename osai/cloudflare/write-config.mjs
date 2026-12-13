@@ -47,6 +47,10 @@ if (process.env.OSAI_SSO_V3 === "true") {
     sharedImageVars[name] = value;
   }
 }
+if (process.env.OSAI_GUEST_ONLY === "true") {
+  if (config.vars.OSAI_SSO_V3 !== "true") throw new Error("Guest-only mode requires the v3 verifier");
+  config.vars.OSAI_GUEST_ONLY = "true";
+}
 if (ingressOrigin) config.vars.OSAI_FORUM_INGRESS_URL = ingressOrigin;
 if (customDomain) {
   config.workers_dev = false;
