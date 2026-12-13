@@ -6,8 +6,7 @@ import type { LikesList } from '@/lib/voting/reactionsAndLikes';
 import { useCurrentUser } from '@/components/common/withUser';
 import { userIsAdmin } from '@/lib/vulcan-users/permissions.ts';
 import classNames from 'classnames';
-import { useDialog } from '@/components/common/withDialog';
-import LoginPopup from "../../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { NamesAttachedReactionsCommentBottom } from "./NamesAttachedReactionsVoteOnComment";
 import LWTooltip from "../../common/LWTooltip";
 import ForumIcon from "../../common/ForumIcon";
@@ -82,7 +81,7 @@ export const ReactionsAndLikesVote = ({
 }) => {
   const classes = useStyles(styles);
   const currentUser = useCurrentUser();
-  const { openDialog } = useDialog();
+
 
   const voteProps = useVote(document, collectionName, votingSystem);
   const usersWhoLiked: LikesList = voteProps.document?.extendedScore?.usersWhoLiked ?? [];
@@ -95,10 +94,7 @@ export const ReactionsAndLikesVote = ({
     ev.preventDefault();
 
     if (!currentUser) {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose}/>
-      });
+      goToOsaiSignIn();
     } else if (currentUserLikesIt) {
       await voteProps.vote({
         document: voteProps.document,

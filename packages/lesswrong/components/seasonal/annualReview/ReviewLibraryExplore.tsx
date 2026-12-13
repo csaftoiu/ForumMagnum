@@ -3,8 +3,7 @@ import { createPortal } from 'react-dom';
 import classNames from 'classnames';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
 import { useCurrentUser } from '@/components/common/withUser';
-import { useDialog } from '@/components/common/withDialog';
-import LoginPopup from '@/components/users/LoginPopup';
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { useDisableBodyScroll } from '@/components/hooks/useDisableBodyScroll';
 import { useTracking } from '@/lib/analyticsEvents';
 import { useHover } from '@/components/common/withHover';
@@ -227,7 +226,7 @@ function clickedPanel(event: React.MouseEvent<HTMLAnchorElement>): ClickedPanel 
 
 export function ReviewLibraryGameProvider({children}: {children: React.ReactNode}) {
   const currentUser = useCurrentUser();
-  const {openDialog} = useDialog();
+
   const [entry, setEntry] = useState<LibraryEntry | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const username = currentUser?.displayName;
@@ -239,12 +238,12 @@ export function ReviewLibraryGameProvider({children}: {children: React.ReactNode
   const enter = useCallback((href: string, clicked?: ClickedPanel) => {
     if (!username) {
       keepPendingEntry(href);
-      openDialog({name: 'LoginPopup', contents: ({onClose}) => <LoginPopup onClose={onClose} />});
+      goToOsaiSignIn();
       return;
     }
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setEntry({src: getEmbeddedDestination(href, username), clicked});
-  }, [username, openDialog]);
+  }, [username]);
   const returnToPainting = useCallback(() => {
     setEntry(null);
     returnFocus.current?.focus({preventScroll: true});

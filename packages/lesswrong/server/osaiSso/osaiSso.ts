@@ -12,7 +12,7 @@ import { invalidateLoginTokensFor } from "@/server/vulcan-lib/apollo-server/auth
 import { getSqlClientOrThrow } from "@/server/sql/sqlClient";
 import type { ForumTypeString } from "@/lib/instanceSettings";
 
-export function useDirectOsaiOAuth(): boolean {
+export function isDirectOsaiOAuthEnabled(): boolean {
   return process.env.OSAI_SSO_DIRECT_OAUTH === "true";
 }
 
@@ -43,35 +43,6 @@ export function getOsaiSsoConfig() {
   };
 }
 type OsaiSsoConfig = ReturnType<typeof getOsaiSsoConfig>;
-
-/**
- * A return URL must be an absolute URL on exactly one of the three site
- * origins (scheme, host and port), with no credentials, control characters or
- * backslashes, at most 2048 characters. A relative path ("/x", not "//x") is
- * taken as on this forum. Anything else becomes this forum's front page.
- */
-export function validateReturnUrl(raw: string | null | undefined, config: OsaiSsoConfig): string {
-  const fallback = `${config.forumUrl}/`;
-  if (!raw || raw.length > 2048 || /[\u0000-\u001f\u007f\\]/.test(raw)) {
-    return fallback;
-  }
-  const absolute = raw.startsWith("/") && !raw.startsWith("//") ? `${config.forumUrl}${raw}` : raw;
-  let parsed: URL;
-  try {
-    parsed = new URL(absolute);
-  } catch {
-    return fallback;
-  }
-  const allowed = [config.forumUrl, config.wwwUrl, config.chatUrl, config.rocketUrl].filter(Boolean);
-  if (parsed.username || parsed.password || !allowed.includes(parsed.origin)) {
-    return fallback;
-  }
-  if (!absolute.toLowerCase().startsWith(`${parsed.origin}/`) && absolute.toLowerCase() !== parsed.origin) {
-    // e.g. a default port written out, or other non-canonical spellings
-    return fallback;
-  }
-  return parsed.href;
-}
 
 // The pending sign-in ({state, PKCE verifier, return URL}) lives in a short
 // encrypted cookie, so no server-side store is needed.
@@ -309,7 +280,7 @@ async function pullProfiles(forumType: ForumTypeString, config: OsaiSsoConfig, c
 
 /** Warm replicas share one poll and checkpoint. A sleeping forum runs no timer. */
 export async function syncProfilesFromChat(forumType: ForumTypeString, config: OsaiSsoConfig) {
-  if (!useDirectOsaiOAuth()) {
+  if (!isDirectOsaiOAuthEnabled()) {
     const result = await pullProfiles(forumType, config, profileCursor);
     profileCursor = result.cursor;
     return result;

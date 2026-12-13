@@ -3,8 +3,7 @@ import { AnalyticsContext } from '@/lib/analyticsEvents';
 import { REVIEW_YEAR, reviewPostPath, type ReviewLibraryPhase } from '@/lib/reviewUtils';
 import { Link } from '@/lib/reactRouterWrapper';
 import { useCurrentUser } from '@/components/common/withUser';
-import { useDialog } from '@/components/common/withDialog';
-import LoginPopup from '@/components/users/LoginPopup';
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { HIGHLIGHTED_REVIEW_MIN_KARMA, TARGET_NOMINATION_REVIEWS_NUM, TARGET_REVIEW_VOTING_NUM, TARGET_REVIEWS_NUM } from '@/lib/collections/reviewVotes/constants';
 import { useQuery } from '@/lib/crud/useQuery';
 import { gql } from '@/lib/generated/gql-codegen';
@@ -311,14 +310,14 @@ function useCourtsReveal(held: boolean) {
 function ReviewLibraryRail({phase}: {phase: ReviewLibraryPhase}) {
   const classes = useStyles(styles);
   const currentUser = useCurrentUser();
-  const { openDialog } = useDialog();
+
   const courts = useCourtsReveal(useLibraryGameOpen());
   const config = phases[phase];
   const {Progress} = config;
   function participate(event: React.MouseEvent<HTMLAnchorElement>) {
     if (currentUser) return;
     event.preventDefault();
-    openDialog({ name: 'LoginPopup', contents: ({onClose}) => <LoginPopup onClose={onClose} /> });
+    goToOsaiSignIn();
   }
   return <AnalyticsContext pageSectionContext="ReviewLibraryBanner">
     <aside ref={courts.rail} className={classes.rail} aria-label="The LessWrong Review library">

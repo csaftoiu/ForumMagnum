@@ -1,7 +1,6 @@
 import { useForumType } from '@/components/hooks/useForumType';
 import React, { use, createContext, useContext, useState, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { registerComponent } from '../../lib/vulcan-lib/components';
-import { Link } from '../../lib/reactRouterWrapper';
 import Headroom from '../../lib/react-headroom'
 import IconButton from '@/lib/vendor/@material-ui/core/src/IconButton';
 import TocIcon from '@/lib/vendor/@material-ui/icons/src/Toc';
@@ -14,7 +13,6 @@ import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import { useLocation } from '../../lib/routeUtil';
 import SearchBar from "@/components/common/SearchBar";
 import UsersMenu from "../users/UsersMenu";
-import { LWUsersAccountMenu } from "../users/UsersAccountMenu";
 import NotificationsMenuButton from "../notifications/NotificationsMenuButton";
 import { ICON_ONLY_NAVIGATION_BREAKPOINT } from "@/components/common/TabNavigationMenu/NavigationStandalone";
 import NavigationDrawer from "@/components/common/TabNavigationMenu/NavigationDrawer";
@@ -370,7 +368,7 @@ const Header = ({
   const toc = useGetToC();
   const { captureEvent } = useTracking()
   const { notificationsOpened } = useUnreadNotifications();
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, location } = useLocation();
   let headerStyle = { ...(backgroundColor ? { backgroundColor } : {}) };
 
   const { hideNavigationSidebar, setHideNavigationSidebar } = use(HideNavigationSidebarContext)!;
@@ -498,11 +496,9 @@ const Header = ({
     </React.Fragment>
   )
 
-  // the items on the right-hand side (search, notifications, user menu, login/sign up buttons)
+  // Forum-specific controls remain in the toolbar below the shared navigation.
   const rightHeaderItemsNode = <div className={classNames(classes.rightHeaderItems)}>
     <SearchBar onSetIsActive={setSearchOpen} searchResultsArea={searchResultsArea} />
-
-    {!isLoggedIn && <LWUsersAccountMenu />}
 
     {isLoggedIn && <>
       <div className={searchOpen ? classes.hideMdDown : undefined}>
@@ -548,6 +544,7 @@ const Header = ({
 
   return (
     <AnalyticsContext pageSectionContext="header">
+      <OsaiSiteNav isLoggedIn={isLoggedIn} returnTo={`${location.pathname}${location.search}`} />
       <div className={classes.root}>
         <Headroom
           disableInlineStyles
@@ -575,7 +572,6 @@ const Header = ({
 
               <div className={classNames(classes.title, classes.hideXsDown)}>
                 <OsaiLogo />
-                <OsaiSiteNav className={classes.hideSmDown} />
               </div>
               <div className={classNames(classes.title, classes.hideSmUp)}>
                 <OsaiLogo showWord={false} />

@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from '../../lib/reactRouterWrapper';
-import { useDialog } from '../common/withDialog';
 import { useCurrentUser } from '../common/withUser';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import BookCheckout from "../review/BookCheckout";
 import BookAnimation from "./BookAnimation";
 import ContentStyles from "../common/ContentStyles";
@@ -139,7 +138,7 @@ const BookFrontpageWidget = () => {
   const classes = useStyles(styles);
   const currentUser = useCurrentUser();
   const [updateUser] = useMutation(UsersCurrentUpdateMutation);
-  const { openDialog } = useDialog();
+
 
   if (currentUser?.hideFrontpageBookAd) return null
 
@@ -154,10 +153,7 @@ const BookFrontpageWidget = () => {
         }
       })
     } else {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose}/>
-      });
+      goToOsaiSignIn();
     }
   }
 

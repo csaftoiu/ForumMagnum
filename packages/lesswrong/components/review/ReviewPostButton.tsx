@@ -1,10 +1,9 @@
 import React from 'react';
 import { AnalyticsContext } from '../../lib/analyticsEvents';
 import { useCommentBox } from '../hooks/useCommentBox';
-import { useDialog } from '../common/withDialog';
 import { useCurrentUser } from '../common/withUser';
 import ReviewPostForm from "./ReviewPostForm";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { defineStyles } from '@/components/hooks/defineStyles';
 import { useStyles } from '@/components/hooks/useStyles';
 
@@ -31,7 +30,7 @@ const ReviewPostButton = ({post, reviewMessage="Review", year}: {
   const classes = useStyles(styles);
   const currentUser = useCurrentUser();
   const { openCommentBox } = useCommentBox();
-  const { openDialog } = useDialog();
+
 
   const handleClick = () => {
     if (currentUser) {
@@ -42,10 +41,7 @@ const ReviewPostButton = ({post, reviewMessage="Review", year}: {
         />
       });
     } else {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
     }
   }
 

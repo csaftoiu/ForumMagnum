@@ -5,9 +5,8 @@ import LinearProgress from '@/lib/vendor/@material-ui/core/src/LinearProgress';
 import { Link } from '../../lib/reactRouterWrapper';
 import { useUpdateCurrentUser } from '../hooks/useUpdateCurrentUser';
 import { useCurrentUser } from '../common/withUser';
-import { useDialog } from '../common/withDialog';
 import { useMessages } from '../common/withMessages';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import LWTooltip from "../common/LWTooltip";
 import PostsItem2MetaInfo from "../posts/PostsItem2MetaInfo";
 import SeparatorBullet from "../common/SeparatorBullet";
@@ -83,7 +82,7 @@ const TagProgressBar = () => {
   const classes = useStyles(styles);
   const currentUser = useCurrentUser();
   const updateCurrentUser = useUpdateCurrentUser();
-  const { openDialog } = useDialog();
+
   const { flash } = useMessages();
 
   const hideClickHandler = async () => {
@@ -99,10 +98,7 @@ const TagProgressBar = () => {
         })
       })
     } else {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
     }
   }
 

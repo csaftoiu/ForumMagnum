@@ -1,6 +1,5 @@
-import React, { MouseEvent, useCallback } from "react";
+import { MouseEvent, useCallback } from "react";
 import { useTracking } from "../../lib/analyticsEvents";
-import { useDialog } from "../common/withDialog";
 import { useMessages } from "../common/withMessages";
 import { useCurrentUser } from "../common/withUser";
 import {
@@ -10,7 +9,7 @@ import {
 import type { SubscriptionType } from "../../lib/collections/subscriptions/helpers";
 import maxBy from "lodash/maxBy";
 import { userIsDefaultSubscribed, userSubscriptionStateIsFixed } from "../../lib/subscriptionUtil";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { useMutation } from "@apollo/client/react";
 import { useQuery } from "@/lib/crud/useQuery"
 import { gql } from "@/lib/generated/gql-codegen";
@@ -104,7 +103,6 @@ export const useNotifyMe = ({
   const document = rawDocument as NotifyMeDocument & {__typename: string};
 
   const currentUser = useCurrentUser();
-  const {openDialog} = useDialog();
   const {flash} = useMessages();
   const [createSubscription] = useMutation(SubscriptionStateMutation);
 
@@ -146,10 +144,7 @@ export const useNotifyMe = ({
 
   const onSubscribe = useCallback(async (e: MouseEvent) => {
     if (!currentUser) {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
       return;
     }
 
@@ -203,7 +198,7 @@ export const useNotifyMe = ({
       }
     }
   }, [
-    currentUser, openDialog, isSubscribed, captureEvent, document._id,
+    currentUser, isSubscribed, captureEvent, document._id,
     collectionName, subscriptionType, createSubscription, flash, hideFlashes,
   ]);
 

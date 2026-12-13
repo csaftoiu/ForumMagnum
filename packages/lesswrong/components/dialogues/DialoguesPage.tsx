@@ -17,7 +17,7 @@ import { useQueryWithLoadMore } from '../hooks/useQueryWithLoadMore';
 import { useDialog } from '../common/withDialog';
 import SectionButton from '../common/SectionButton';
 import NewDialogueDialog from '../posts/NewDialogueDialog';
-import LoginPopup from '../users/LoginPopup';
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 
 const PostsListWithVotesQuery = gql(`
   query DialoguesPage($documentId: String) {
@@ -71,9 +71,7 @@ const DialoguesPage = () => {
 
   const handleNewDialogueClick = () => {
     if (!currentUser) {
-      openDialog({name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose}/>
-      });
+      goToOsaiSignIn();
       return;
     }
     openDialog({

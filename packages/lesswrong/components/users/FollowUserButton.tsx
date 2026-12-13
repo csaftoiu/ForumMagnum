@@ -9,8 +9,7 @@ import { userGetDisplayName } from '@/lib/collections/users/helpers';
 import { useMutationNoCache } from '@/lib/crud/useMutationNoCache';
 import { gql } from '@/lib/generated/gql-codegen';
 import LWTooltip from "../common/LWTooltip";
-import { useDialog } from '../common/withDialog';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { defineStyles } from '@/components/hooks/defineStyles';
 import { useStyles } from '@/components/hooks/useStyles';
 
@@ -61,7 +60,7 @@ export const FollowUserButton = ({user, styleVariant = "default"}: {
   const classes = useStyles(styles);
   const { captureEvent } = useTracking();
   const currentUser = useCurrentUser();
-  const { openDialog } = useDialog();
+
 
   const { isSubscribed, onSubscribe, disabled } = useNotifyMe({
     document: user,
@@ -89,10 +88,7 @@ export const FollowUserButton = ({user, styleVariant = "default"}: {
 
   const handleSubscribe = (ev: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     if (!currentUser) {
-        openDialog({
-          name: "LoginPopup",
-          contents: ({ onClose }) => <LoginPopup onClose={onClose} />,
-        });
+        goToOsaiSignIn();
       return;
     }
     void toggleSubscribed(ev);

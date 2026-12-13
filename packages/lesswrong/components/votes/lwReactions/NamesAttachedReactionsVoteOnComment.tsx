@@ -9,7 +9,6 @@ import classNames from 'classnames';
 import { useCurrentUserId } from '../../common/withUser';
 import { useVote } from '../withVote';
 import { useHover } from '../../common/withHover';
-import { useDialog } from '../../common/withDialog';
 import withErrorBoundary from '../../common/withErrorBoundary';
 import filter from 'lodash/filter';
 import orderBy from 'lodash/orderBy';
@@ -25,7 +24,7 @@ import { SetHoveredReactionContext } from './HoveredReactionContextProvider';
 import { filterNonnull } from '../../../lib/utils/typeGuardUtils';
 import { isMobile } from '../../../lib/utils/isMobile';
 import { slugify } from '@/lib/utils/slugify';
-import LoginPopup from "../../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import ReactOrAntireactVote from "./ReactOrAntireactVote";
 import UsersWhoReacted from "./UsersWhoReacted";
 import OverallVoteAxis from "../OverallVoteAxis";
@@ -175,7 +174,7 @@ export const useNamesAttachedReactionsVoting = (voteProps: VotingProps<VoteableT
   getAlreadyUsedReactTypesByKarma: () => EmojiReactName[],
   getAlreadyUsedReacts: () => NamesAttachedReactionsList,
 } => {
-  const { openDialog } = useDialog()
+
   const currentUserId = useCurrentUserId()
   const { captureEvent } = useTracking()
   const currentUserExtendedVote = getNormalizedUserVoteFromVoteProps(voteProps) ?? null;
@@ -200,10 +199,7 @@ export const useNamesAttachedReactionsVoting = (voteProps: VotingProps<VoteableT
   }
 
   function openLoginDialog() {
-    openDialog({
-      name: "LoginPopup",
-      contents: ({onClose}) => <LoginPopup onClose={onClose}/>
-    });
+    goToOsaiSignIn();
   }
 
   async function toggleReaction(name: string, quote: QuoteLocator|null) {

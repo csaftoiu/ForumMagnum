@@ -13,7 +13,7 @@ import { PersonSVG, ArrowSVG, GroupIconSVG } from './Icons'
 import qs from 'qs'
 import { useLocation, useNavigate } from "../../lib/routeUtil";
 import { TooltipSpan } from '../common/FMTooltip';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import GroupFormDialog from "./GroupFormDialog";
 import SetPersonalMapLocationDialog from "./SetPersonalMapLocationDialog";
 import EventNotificationsDialog from "./EventNotificationsDialog";
@@ -183,10 +183,7 @@ export const createFallBackDialogHandler = (
   if (currentUser) {
     return () => openDialog({ name, contents });
   } else {
-    return () => openDialog({
-      name: "LoginPopup",
-      contents: ({onClose}) => <LoginPopup onClose={onClose} />
-    });
+    return goToOsaiSignIn;
   }
 }
 

@@ -5,13 +5,12 @@ import { reactBallotStandaloneReactions, reactBallotAxes } from '@/lib/voting/co
 import type { ReactBallotStandaloneReaction, ReactBallotAxis, CommentVotingComponentProps } from '@/lib/voting/votingSystemTypes';
 import { useVote } from './withVote';
 import { useHover } from '../common/withHover';
-import { useDialog } from '../common/withDialog';
 import { useCurrentUserId } from '../common/withUser';
 import classNames from 'classnames';
 import chunk from 'lodash/chunk';
 import { VotingProps } from './votingProps';
 import VoteArrowIcon from "./VoteArrowIcon";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import AxisVoteButton from "./AxisVoteButton";
 import OverallVoteAxis from "./OverallVoteAxis";
 import PopperCard from "../common/PopperCard";
@@ -185,15 +184,12 @@ const BallotStandaloneReaction = ({reaction, voteProps}: {
   const classes = useStyles(styles);
   const emoji = reaction.icon;
   const isSelected = !!voteProps.document?.currentUserExtendedVote?.[reaction.name];
-  const { openDialog } = useDialog();
+
   const currentUserId = useCurrentUserId();
   
   return <div className={classNames(classes.voteButton, classes.standaloneReaction, {[classes.voteButtonSelected]: isSelected})} onClick={async ev => {
     if(!currentUserId){
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose}/>
-      });
+      goToOsaiSignIn();
     } else {
       await voteProps.vote({
         document: voteProps.document,

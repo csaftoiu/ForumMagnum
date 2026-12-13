@@ -2,8 +2,7 @@ import React from 'react';
 import { useLocation } from '../../lib/routeUtil';
 import { useCurrentUser } from '@/components/common/withUser';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
-import { useDialog } from '@/components/common/withDialog';
-import LoginPopup from '../users/LoginPopup';
+import { osaiAccountLinkProps } from "@/lib/auth/osaiAccountLinks";
 
 const styles = defineStyles("WrappedStrawPoll", (theme: ThemeType) => ({
   loginRequired: {
@@ -33,14 +32,9 @@ export const WrappedStrawPoll = ({children}: {
 }) => {
   const currentUser = useCurrentUser();
   const { location } = useLocation();
-  const { pathname } = location;
   const classes = useStyles(styles);
-  const { openDialog } = useDialog();
 
-  const openLoginDialog = () => {
-    openDialog({ name: "LoginPopup", contents: ({onClose}) => <LoginPopup onClose={onClose} /> });
-  }
-  
+
   if (currentUser) {
     return <>{children}</>
   } else {
@@ -48,7 +42,7 @@ export const WrappedStrawPoll = ({children}: {
       <div className={classes.yellowBar} />
       <h3 className={classes.heading}>This poll is hidden</h3>
       <p className={classes.text}>
-        Please <a href="#" onClick={openLoginDialog}>log in</a> to vote in this poll.
+        Please <a {...osaiAccountLinkProps("signin", location.pathname + location.search)}>log in</a> to vote in this poll.
       </p>
     </div>
   }

@@ -1,9 +1,8 @@
 import React from 'react';
 import { useCurrentUserId } from '../common/withUser';
-import { useDialog } from '../common/withDialog';
 import { useTracking } from '../../lib/analyticsEvents';
 import type { VoteArrowIconProps } from '../votes/VoteArrowIcon';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { VoteButtonAnimation } from "./VoteButton";
 
 const AxisVoteButton = <T extends VoteableTypeClient>({VoteIconComponent, vote, document, axis, upOrDown, color, orientation, enabled, collectionName}: {
@@ -18,15 +17,12 @@ const AxisVoteButton = <T extends VoteableTypeClient>({VoteIconComponent, vote, 
   collectionName: CollectionNameString,
 }) => {
   const currentUserId = useCurrentUserId();
-  const { openDialog } = useDialog();
+
   const { captureEvent } = useTracking();
 
   const wrappedVote = (strength: "big"|"small"|"neutral") => {
     if(!currentUserId){
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose}/>
-      });
+      goToOsaiSignIn();
     } else {
       vote({
         document,

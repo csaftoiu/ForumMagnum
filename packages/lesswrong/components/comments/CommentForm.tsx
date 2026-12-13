@@ -17,10 +17,9 @@ import { userIsAdmin, userIsAdminOrMod, userIsMemberOf } from "@/lib/vulcan-user
 import type { ReviewYear } from "@/lib/reviewUtils";
 import { useCurrentUser } from "../common/withUser";
 import ArrowForward from "@/lib/vendor/@material-ui/icons/src/ArrowForward";
-import { useDialog } from "../common/withDialog";
 import { useFormErrors } from "@/components/tanstack-form-components/BaseAppForm";
 import { useFormSubmitOnCmdEnter } from "../hooks/useFormSubmitOnCmdEnter";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import Loading from "../vulcan-core/Loading";
 import Error404 from "../common/Error404";
 import FormGroupNoStyling from "../form-components/FormGroupNoStyling";
@@ -269,7 +268,7 @@ export const CommentForm = ({
   const { captureEvent } = useTracking();
   const classes = useStyles(formStyles);
   const currentUser = useCurrentUser();
-  const { openDialog } = useDialog();
+
 
   const formType = initialData ? 'edit' : 'new';
 
@@ -308,10 +307,7 @@ export const CommentForm = ({
         // Flush the editor's local backup before login can navigate away.
         await onSubmitCallback.current?.();
         if (!currentUser) {
-          openDialog({
-            name: "LoginPopup",
-            contents: ({onClose}) => <LoginPopup onClose={onClose}/>,
-          });
+          goToOsaiSignIn();
           return;
         }
         onSubmit?.();

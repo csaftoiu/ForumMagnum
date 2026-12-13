@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useMessages } from '../common/withMessages';
 import { useCurrentUser } from '../common/withUser';
-import { useDialog } from '../common/withDialog';
 import Button from '@/lib/vendor/@material-ui/core/src/Button';
 import classNames from 'classnames';
 import { useTracking } from "../../lib/analyticsEvents";
@@ -11,7 +10,7 @@ import { Paper }from '@/components/widgets/Paper';
 import Checkbox from '@/lib/vendor/@material-ui/core/src/Checkbox';
 import { Link } from '../../lib/reactRouterWrapper';
 import { userIsDefaultSubscribed } from '../../lib/subscriptionUtil';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import LWClickAwayListener from "../common/LWClickAwayListener";
 import LWPopper from "../common/LWPopper";
 import { Typography } from "../common/Typography";
@@ -132,7 +131,7 @@ const SubscribeButton = ({tag, subscribeMessage, unsubscribeMessage, isSubscribe
   }
 
   const currentUser = useCurrentUser();
-  const { openDialog } = useDialog();
+
   const { flash } = useMessages();
   const { captureEvent } = useTracking()
   const [open, setOpen] = useState(false);
@@ -192,10 +191,7 @@ const SubscribeButton = ({tag, subscribeMessage, unsubscribeMessage, isSubscribe
         subscribeUserToTag(tag, newMode);
         flash({messageString: isSubscribed ? "Unsubscribed" : "Subscribed"});
       } else {
-        openDialog({
-          name: "LoginPopup",
-          contents: ({onClose}) => <LoginPopup onClose={onClose} />
-        });
+        goToOsaiSignIn();
       }
     } catch(error) {
       flash({messageString: error.message});

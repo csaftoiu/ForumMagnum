@@ -1,3 +1,4 @@
+import { validateReturnUrl } from "@/lib/auth/osaiReturn";
 // Tests for the security-relevant pure parts of server/osaiSso/osaiSso.ts
 
 jest.mock("@/server/sql/sqlClient", () => ({}));
@@ -13,7 +14,7 @@ jest.mock("next/server", () => ({
 
 import { NextRequest } from "next/server";
 import { GET as go } from "../../../app/auth/osai/go/route";
-import { authorizeUrl, newPendingSignIn, sealPending, signupUrl, unsealPending, validateReturnUrl } from "../server/osaiSso/osaiSso";
+import { authorizeUrl, newPendingSignIn, sealPending, signupUrl, unsealPending } from "../server/osaiSso/osaiSso";
 
 const config = {
   clientId: "id",

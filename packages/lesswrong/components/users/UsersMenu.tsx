@@ -1,4 +1,5 @@
-import { osaiAccountHref } from "./LoginForm";
+import { osaiAccountHref, osaiAccountLinkProps } from "@/lib/auth/osaiAccountLinks";
+import { useLocation } from "@/lib/routeUtil";
 import { useForumType } from '@/components/hooks/useForumType';
 import React, { MouseEvent, useContext } from 'react';
 import { Link } from '../../lib/reactRouterWrapper';
@@ -104,6 +105,8 @@ const styles = defineStyles('UsersMenu', (theme: ThemeType) => ({
 const UsersMenu = () => {
   const { isAF, forumType } = useForumType();
   const classes = useStyles(styles);
+  const { location } = useLocation();
+  const logoutLink = osaiAccountLinkProps("signout", location.pathname + location.search + location.hash);
   const currentUser = useCurrentUser();
   const {eventHandlers, hover, forceUnHover, anchorEl} = useHover();
   const {openDialog} = useDialog();
@@ -114,7 +117,7 @@ const UsersMenu = () => {
   if (!currentUser) return null;
   if (currentUser.usernameUnset) {
     return <div className={classes.root}>
-      <Button href='/logout' classes={{root: classes.userButtonRoot}}>
+      <Button {...logoutLink} classes={{root: classes.userButtonRoot}}>
         <span className={classes.userButtonContents}>
           {"LOG OUT"}
         </span>
@@ -310,7 +313,7 @@ const UsersMenu = () => {
 
             <DropdownItem
               title={"Log Out"}
-              to="/logout"
+              to={logoutLink.href}
               rawLink
             />
           </div>

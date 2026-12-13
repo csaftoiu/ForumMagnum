@@ -13,7 +13,7 @@ import { useTagBySlug } from './useTag';
 import { tagGetHistoryUrl, getTagMinimumKarmaPermissions, tagUserHasSufficientKarma, isTagAllowedType3Audio } from '../../lib/collections/tags/helpers';
 import type { TagLens } from '@/lib/arbital/useTagLenses';
 import { AnalyticsContext, useTracking } from '@/lib/analyticsEvents';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import NewLensDialog from "./lenses/NewLensDialog";
 import LWTooltip from "../common/LWTooltip";
 import NotifyMeButton from "../notifications/NotifyMeButton";
@@ -159,10 +159,7 @@ const TagPageButtonRow = ({tag, selectedLens, editing, setEditing, hideLabels = 
   function handleNewLensClick() {
     captureEvent('tagPageButtonRowNewLensClick');
     if (!currentUser) {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
       return;
     }
 
@@ -183,10 +180,7 @@ const TagPageButtonRow = ({tag, selectedLens, editing, setEditing, hideLabels = 
     if (currentUser) {
       setEditing(true)
     } else {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
       e.preventDefault();
     }
   }

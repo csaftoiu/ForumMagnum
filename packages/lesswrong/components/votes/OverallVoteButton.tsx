@@ -1,12 +1,11 @@
 import { useForumType } from '@/components/hooks/useForumType';
 import React, { useContext } from 'react';
 import { useGetCurrentUser } from '../common/withUser';
-import { useDialog } from '../common/withDialog';
 import { useTracking } from '../../lib/analyticsEvents';
 import { recombeeApi } from '../../lib/recombee/client';
 import { RecombeeRecommendationsContext } from '../recommendations/RecombeeRecommendationsContextWrapper';
 import { recombeeEnabledSetting } from '@/lib/instanceSettings';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { VoteButtonAnimation } from "./VoteButton";
 import VoteArrowIcon from "./VoteArrowIcon";
 
@@ -34,7 +33,7 @@ const OverallVoteButton = <T extends VoteableTypeClient>({
 }) => {
   const { forumType } = useForumType();
   const getCurrentUser = useGetCurrentUser();
-  const { openDialog } = useDialog();
+
   const { captureEvent } = useTracking();
   const recombeeRecommendationsContext = useContext(RecombeeRecommendationsContext);
 
@@ -43,10 +42,7 @@ const OverallVoteButton = <T extends VoteableTypeClient>({
     const currentUserId = getCurrentUser()?._id;
     
     if(!currentUserId){
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose}/>
-      });
+      goToOsaiSignIn();
     } else {
       vote?.({document, voteType: voteType, extendedVote: document?.currentUserExtendedVote});
       captureEvent("vote", {collectionName});

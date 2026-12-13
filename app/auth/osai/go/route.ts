@@ -1,12 +1,8 @@
+import { validateReturnUrl } from "@/lib/auth/osaiReturn";
 import { connection, NextRequest, NextResponse } from "next/server";
-import { getOsaiSsoConfig, useDirectOsaiOAuth, validateReturnUrl } from "@/server/osaiSso/osaiSso";
+import { getOsaiSsoConfig, isDirectOsaiOAuthEnabled } from "@/server/osaiSso/osaiSso";
 
-const chatPaths: Record<string, string> = {
-  signin: "/sso/signin",
-  signup: "/sso/signup",
-  signout: "/sso/signout",
-  account: "/sso/account",
-};
+import { osaiAccountAction, sharedOsaiAccountUrl } from "@/lib/auth/osaiAccountLinks";
 
 /**
  * The forum's own sign-in, create-account, sign-out and account links. The
@@ -16,27 +12,22 @@ const chatPaths: Record<string, string> = {
 export async function GET(request: NextRequest) {
   await connection(); // per-request only: never prerendered at build time
   const config = getOsaiSsoConfig();
-  const destination = request.nextUrl.searchParams.get("to") ?? "";
-  const chatPath = Object.hasOwn(chatPaths, destination) ? chatPaths[destination] : undefined;
-  if (!chatPath) {
+  const destination = osaiAccountAction(request.nextUrl.searchParams.get("to"));
+  if (!destination) {
     return new Response("Unknown destination", { status: 400 });
   }
   const returnUrl = validateReturnUrl(request.nextUrl.searchParams.get("return"), config);
-  if (!config.authUrl && useDirectOsaiOAuth() && (destination === "signin" || destination === "signup")) {
+  if (!config.authUrl && isDirectOsaiOAuthEnabled() && (destination === "signin" || destination === "signup")) {
     const target = new URL("/auth/osai/login", config.forumUrl);
     target.searchParams.set("return", returnUrl);
     if (destination === "signup") target.searchParams.set("signup", "1");
     return NextResponse.redirect(target, { headers: { "Cache-Control": "no-store" } });
   }
-  if (!config.authUrl && useDirectOsaiOAuth() && destination === "signout") {
+  if (!config.authUrl && isDirectOsaiOAuthEnabled() && destination === "signout") {
     return NextResponse.redirect(new URL("/logout", config.forumUrl), { headers: { "Cache-Control": "no-store" } });
   }
 
-  const browserOrigin = config.authUrl ?? config.chatUrl;
-  const target = chatPath === "/sso/account"
-    ? `${browserOrigin}${chatPath}`
-    : `${browserOrigin}${chatPath}?return=${encodeURIComponent(returnUrl)}`;
-  const response = NextResponse.redirect(target);
-  response.headers.set("Cache-Control", "no-store");
-  return response;
+  return NextResponse.redirect(sharedOsaiAccountUrl(destination, returnUrl, config.authUrl ?? config.chatUrl, config), {
+    headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+  });
 }

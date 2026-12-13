@@ -4,10 +4,9 @@ import { useTracking } from '../../../lib/analyticsEvents';
 import { AllowHidingFrontPagePostsContext, IsRecommendationContext } from './PostActions';
 import withErrorBoundary from '../../common/withErrorBoundary';
 import map from 'lodash/map';
-import { useDialog } from '../../common/withDialog';
 import { useSetIsHiddenMutation } from './useSetIsHidden';
 import { registerComponent } from "../../../lib/vulcan-lib/components";
-import LoginPopup from "../../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import DropdownItem from "../DropdownItem";
 import { defineStyles } from '@/components/hooks/defineStyles';
 
@@ -22,7 +21,7 @@ const HideFrontpagePostDropdownItem = ({post}: {post: PostsBase}) => {
   const allowHidingPosts = useContext(AllowHidingFrontPagePostsContext)
   const isRecommendation = useContext(IsRecommendationContext)
   const currentUser = useCurrentUser();
-  const {openDialog} = useDialog()
+
   const [hidden, setHiddenState] = useState(map((currentUser?.hiddenPostsMetadata || []), 'postId')?.includes(post._id));
   const {captureEvent} = useTracking();
 
@@ -35,10 +34,7 @@ const HideFrontpagePostDropdownItem = ({post}: {post: PostsBase}) => {
 
   const toggleShown = () => {
     if (!currentUser) {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
       return;
     }
 

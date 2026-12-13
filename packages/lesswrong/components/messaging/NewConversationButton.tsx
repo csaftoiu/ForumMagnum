@@ -1,10 +1,9 @@
 import React, { MouseEvent, ReactNode, useCallback, useEffect, useRef } from 'react';
 import qs from 'qs';
-import { useDialog } from '../common/withDialog';
 import { useNavigate } from '../../lib/routeUtil';
 import { useInitiateConversation } from '../hooks/useInitiateConversation';
 import { userCanStartConversations } from "@/lib/collections/conversations/helpers";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 
 export interface TemplateQueryStrings {
   templateId: string;
@@ -34,7 +33,7 @@ const NewConversationButton = ({
   openInNewTab?: boolean,
 }) => {
   const navigate = useNavigate();
-  const { openDialog } = useDialog()
+
   const { conversation, initiateConversation } = useInitiateConversation({ includeModerators })
   
   // Track whether we're waiting to navigate after a user-initiated action.
@@ -77,10 +76,7 @@ const NewConversationButton = ({
         initiateConversation([user._id])
         e.stopPropagation()
       }
-    : () => openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      })
+    : goToOsaiSignIn
 
   if (currentUser && !userCanStartConversations(currentUser)) return null
 

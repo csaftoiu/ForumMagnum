@@ -2,6 +2,7 @@ import React from 'react';
 import { defineStyles, useStyles } from '../hooks/useStyles';
 import { osaiLegacyNavigationSetting, siteUrlSetting } from '../../lib/instanceSettings';
 import { Link } from '../../lib/reactRouterWrapper';
+import { osaiAccountHref, osaiAccountLinkProps } from "@/lib/auth/osaiAccountLinks";
 
 /** The OSAI Defense sites, linked the same way on each of them. */
 const zaptoSites = {
@@ -52,26 +53,57 @@ const styles = defineStyles('OsaiSiteBrand', (theme: ThemeType) => ({
     fontStyle: 'italic',
     fontSize: '1.12em',
   },
+  bar: {
+    background: '#fbf8f1',
+    borderBottom: '1px solid #e3dccb',
+    '@media print': { display: 'none' },
+  },
+  inner: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '1rem',
+    maxWidth: 1240,
+    boxSizing: 'border-box',
+    margin: '0 auto',
+    paddingInline: 'clamp(1.1rem, 0.6rem + 2.4vw, 2.5rem)',
+    fontFamily: '"Public Sans", system-ui, sans-serif',
+    fontSize: '0.875rem',
+    fontWeight: 600,
+    '@media (max-width: 640px)': {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 0,
+    },
+  },
   nav: {
     display: 'flex',
     alignItems: 'center',
-    gap: 4,
-    marginLeft: 24,
-    fontFamily: theme.palette.fonts.sansSerifStack,
-    fontSize: 15,
-    fontWeight: 500,
+    gap: '1rem',
+    '@media (max-width: 640px)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    },
+  },
+  auth: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '1rem',
+    minWidth: '9rem',
   },
   navLink: {
-    color: theme.palette.header.text,
-    padding: '6px 10px',
-    borderRadius: 6,
+    display: 'inline-flex',
+    alignItems: 'center',
+    minHeight: 44,
+    color: '#0a1730',
     whiteSpace: 'nowrap',
-    '&:hover': { textDecoration: 'none', background: 'rgba(10,23,48,0.06)' },
+    '&:hover': { color: '#0a1730', textDecoration: 'none', background: '#f4efe3' },
+    '&:focus-visible': { outline: '2px solid #1f5fff', outlineOffset: 2 },
   },
   current: {
+    color: '#1749cc',
     fontWeight: 700,
-    boxShadow: `inset 0 -2px 0 ${theme.palette.primary.main}`,
-    borderRadius: 0,
+    boxShadow: 'inset 0 -2px 0 #1749cc',
   },
 }));
 
@@ -92,13 +124,25 @@ export const OsaiLogo = ({ showWord = true }: { showWord?: boolean }) => {
   </Link>;
 }
 
-export const OsaiSiteNav = ({ className }: { className?: string }) => {
+export const OsaiSiteNav = ({ isLoggedIn, returnTo }: { isLoggedIn: boolean; returnTo: string }) => {
   const classes = useStyles(styles);
   const sites = getOsaiSites();
-  return <nav className={`${classes.nav} ${className ?? ""}`} aria-label="OSAI Defense sites">
-    <a className={classes.navLink} href={sites.website}>Website</a>
-    <Link className={`${classes.navLink} ${classes.current}`} to="/" aria-current="page">Forum &amp; Wiki</Link>
-    <a className={classes.navLink} href={sites.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
-    {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={sites.rocket}>Rocket.Chat</a>}
-  </nav>;
-}
+  return <div className={classes.bar}>
+    <div className={classes.inner}>
+      <nav className={classes.nav} aria-label="OSAI Defense sites">
+        <a className={classes.navLink} href={sites.website}>Website</a>
+        <a className={`${classes.navLink} ${classes.current}`} href="/" aria-current="page">Forum &amp; Wiki</a>
+        <a className={classes.navLink} href={sites.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
+        {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={sites.rocket}>Rocket.Chat</a>}
+      </nav>
+      <div className={classes.auth}>
+        {isLoggedIn ? <>
+          <a className={classes.navLink} href={osaiAccountHref("account")}>Account</a>
+          <a className={classes.navLink} {...osaiAccountLinkProps("signout", returnTo)}>Sign out</a>
+        </> : <a data-testid="user-login-button" className={classes.navLink} {...osaiAccountLinkProps("signin", returnTo)}>
+          Sign in
+        </a>}
+      </div>
+    </div>
+  </div>;
+};

@@ -1,4 +1,6 @@
 import { useForumType } from '@/components/hooks/useForumType';
+import { osaiAccountLinkProps } from "@/lib/auth/osaiAccountLinks";
+import { useLocation } from "@/lib/routeUtil";
 import type { ForumTypeString } from '@/lib/instanceSettings';
 import React, { useState } from 'react';
 import classNames from 'classnames';
@@ -146,6 +148,7 @@ const SubscribeDialog = (props: {
 }) => {
   const { forumType } = useForumType();
   const classes = useStyles(styles);
+  const { location } = useLocation();
   const { captureEvent } = useTracking();
   const currentUser = useCurrentUser();
   const updateCurrentUser = useUpdateCurrentUser();
@@ -283,7 +286,7 @@ const SubscribeDialog = (props: {
             Get an email whenever a post is added to Curated.
           </DialogContentText>
           {!currentUser && <DialogContentText className={classes.errorMsg}>
-            You need to <a className={classes.link} href="/login">log in</a> to subscribe via Email
+            You need to <a className={classes.link} {...osaiAccountLinkProps("signin", location.pathname + location.search)}>sign in</a> to subscribe via Email
           </DialogContentText>}
           {currentUser && subscribedByEmail && !userEmailAddressIsVerified(currentUser) && <DialogContentText className={classes.infoMsg}>
             We need to confirm your email address. We sent a link to {getUserEmail(currentUser)}; click the link to activate your subscription.

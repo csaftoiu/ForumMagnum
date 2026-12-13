@@ -42,7 +42,7 @@ const LessWrongMenuItems = () => {
       icon={conceptsIcon}
       tooltip="The OSAI Defenders wiki: every page and topic."
     />
-    {/* The other OSAI Defense sites; on narrow screens the header has no room for them. */}
+    {/* The other OSAI Defense sites. */}
     <TabNavigationDivider />
     {/* Icons are required: the compact phone drawer shows icon items only. */}
     <TabNavigationItem id="osaiWebsite" title="Website" link={sites.website} icon={<ForumIcon icon="Link" />} tooltip="OSAI Defense website" />

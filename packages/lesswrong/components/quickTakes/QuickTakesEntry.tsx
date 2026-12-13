@@ -3,11 +3,10 @@ import CommentsNewForm, {
   CommentCancelCallback,
   CommentSuccessCallback } from "../comments/CommentsNewForm";
 import classNames from "classnames";
-import { useDialog } from "../common/withDialog";
 import { getCommentsNewFormPadding } from "@/lib/collections/comments/constants";
 import { commentGetPageUrlFromIds } from "@/lib/collections/comments/helpers";
 import { useNavigate } from "@/lib/routeUtil";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { defineStyles } from '@/components/hooks/defineStyles';
 import { useStyles } from '@/components/hooks/useStyles';
 
@@ -103,7 +102,7 @@ const QuickTakesEntry = ({currentUser, defaultExpanded = false, defaultFocus = f
 }) => {
   const classes = useStyles(styles);
   const ref = useRef<HTMLDivElement>(null);
-  const { openDialog } = useDialog();
+
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(defaultExpanded);
 
@@ -131,11 +130,8 @@ const QuickTakesEntry = ({currentUser, defaultExpanded = false, defaultFocus = f
 
     isUnexpandedClickRef.current = false;
 
-    openDialog({
-      name: "LoginPopup",
-      contents: ({onClose}) => <LoginPopup onClose={onClose} />
-    });
-  }, [currentUser, openDialog, expanded]);
+    goToOsaiSignIn();
+  }, [currentUser, expanded]);
 
   const handleSuccess = useCallback(async (comment: CommentsList) => {
     await successCallback?.(comment);

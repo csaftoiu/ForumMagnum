@@ -8,8 +8,7 @@ import DropdownMenu from '../dropdowns/DropdownMenu';
 import DropdownItem from '../dropdowns/DropdownItem';
 import { Paper } from '../widgets/Paper';
 import { useCurrentUser } from '../common/withUser';
-import { useDialog } from '../common/withDialog';
-import LoginPopup from '../users/LoginPopup';
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { defineStyles } from '@/components/hooks/defineStyles';
 import { useStyles } from '@/components/hooks/useStyles';
 
@@ -59,7 +58,7 @@ export const CommentsSubmitDropdown = ({handleSubmit}: {
   const classes = useStyles(styles);
   const { captureEvent } = useTracking();
   const currentUser = useCurrentUser();
-  const { openDialog } = useDialog();
+
 
   const [menuOpen, innerSetMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null)
@@ -94,10 +93,7 @@ export const CommentsSubmitDropdown = ({handleSubmit}: {
                 menuItemClassName={classes.dropdownItem}
                 onClick={() => {
                   if (!currentUser) {
-                    openDialog({
-                      name: "LoginPopup",
-                      contents: ({onClose}) => <LoginPopup onClose={onClose}/>
-                    });
+                    goToOsaiSignIn();
                     return;
                   }
 

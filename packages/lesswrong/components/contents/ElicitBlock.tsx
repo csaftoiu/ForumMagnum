@@ -12,12 +12,11 @@ import { useCurrentUser } from '../common/withUser';
 import classNames from 'classnames';
 import { randomId } from '../../lib/random';
 import { elicitSourceId, elicitSourceURL } from '@/lib/instanceSettings';
-import { useDialog } from '../common/withDialog';
 import sortBy from 'lodash/sortBy';
 import some from 'lodash/some';
 import withErrorBoundary from '../common/withErrorBoundary';
 import { registerComponent } from "../../lib/vulcan-lib/components";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import UsersName from "../users/UsersName";
 import ContentStyles from "../common/ContentStyles";
 import { gql } from '@/lib/generated/gql-codegen';
@@ -227,7 +226,7 @@ const ElicitBlock = ({questionId = "IyWNjzc5P"}: {
   const classes = useStyles(styles);
   const currentUser = useCurrentUser();
   const [hideTitle, setHideTitle] = useState(false);
-  const {openDialog} = useDialog();
+
 
   const { data, loading } = useQuery(elicitBlockDataQuery, { ssr: true, variables: { questionId } });
 
@@ -288,10 +287,7 @@ const ElicitBlock = ({questionId = "IyWNjzc5P"}: {
                   }
                 })
               } else {
-                openDialog({
-                  name: "LoginPopup",
-                  contents: ({onClose}) => <LoginPopup onClose={onClose} />
-                });
+                goToOsaiSignIn();
               }
             }}
           >

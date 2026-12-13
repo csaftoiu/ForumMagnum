@@ -1,14 +1,13 @@
-import React, { useState, MouseEvent, useEffect, useCallback } from "react";
+import { useState, MouseEvent, useEffect, useCallback } from "react";
 import type { ApolloCache } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
 import { useQuery } from "@/lib/crud/useQuery"
 import { gql } from "@/lib/generated/gql-codegen";
 import { useCurrentUserId } from "@/components/common/withUser";
-import { useDialog } from "@/components/common/withDialog";
 import { useTracking } from "@/lib/analyticsEvents";
 import type { ForumIconName } from "@/components/common/ForumIcon";
 import { BookmarkableCollectionName } from "@/lib/collections/bookmarks/constants";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { collectionNameToTypeName } from "@/lib/generated/collectionTypeNames";
 
 const BookmarksMinimumInfoMultiQuery = gql(`
@@ -37,7 +36,7 @@ export const useBookmark = (
   initial?: boolean
 ): UseBookmarkResult => {
   const currentUserId = useCurrentUserId();
-  const { openDialog } = useDialog();
+
   const { captureEvent } = useTracking();
   const shouldUseInitial = typeof initial === "boolean";
 
@@ -96,7 +95,7 @@ export const useBookmark = (
     if (event) event.preventDefault();
 
     if (!currentUserId) {
-      openDialog({ name: "LoginPopup", contents: ({onClose}) => <LoginPopup onClose={onClose} /> });
+      goToOsaiSignIn();
       return;
     }
 
@@ -119,7 +118,7 @@ export const useBookmark = (
       setIsBookmarked(previousState);
     });
 
-  }, [currentUserId, documentId, collectionName, isBookmarked, mutationLoading, openDialog, setBookmarkMutation, captureEvent]);
+  }, [currentUserId, documentId, collectionName, isBookmarked, mutationLoading, setBookmarkMutation, captureEvent]);
 
   const loading = multiLoading || mutationLoading;
   const icon: ForumIconName = isBookmarked ? "Bookmark" : "BookmarkBorder";

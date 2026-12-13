@@ -1,8 +1,7 @@
 import React, { useCallback, useRef } from "react";
 import { useCurrentUser } from "../common/withUser";
 import { useUpdateCurrentUser } from "../hooks/useUpdateCurrentUser";
-import { useDialog } from "../common/withDialog";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import { defineStyles, useStyles } from "../hooks/useStyles";
 import { NotificationTypeSettings } from "@/lib/collections/users/notificationFieldHelpers";
 import LWTooltip from "../common/LWTooltip";
@@ -56,7 +55,7 @@ const styles = defineStyles("AutoEmailSubscribeCheckbox", (theme) => ({
 const AutoEmailSubscribeCheckbox = () => {
   const currentUser = useCurrentUser();
   const updateCurrentUser = useUpdateCurrentUser();
-  const { openDialog } = useDialog();
+
 
   const setting: NotificationTypeSettings|null = currentUser?.notificationRepliesToMyComments;
   const checked = !!setting?.email.enabled;
@@ -64,10 +63,7 @@ const AutoEmailSubscribeCheckbox = () => {
 
   const handleToggle = useCallback(async () => {
     if (!currentUser) {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
       return
     };
 
@@ -87,7 +83,7 @@ const AutoEmailSubscribeCheckbox = () => {
         }
       }
     });
-  }, [currentUser, setting, updateCurrentUser, openDialog, checked]);
+  }, [currentUser, setting, updateCurrentUser, checked]);
 
   // if email notifications are not enabled on first page-load, don't show this UI
   // (otherwise, continuing showing the UI when the user toggles it on-and-off)

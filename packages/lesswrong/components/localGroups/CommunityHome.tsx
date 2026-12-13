@@ -9,7 +9,7 @@ import { useDialog } from '../common/withDialog'
 import {AnalyticsContext} from "../../lib/analyticsEvents";
 import LibraryAddIcon from '@/lib/vendor/@material-ui/icons/src/LibraryAdd';
 import SetPersonalMapLocationDialog from "./SetPersonalMapLocationDialog";
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import EventNotificationsDialog from "./EventNotificationsDialog";
 import CommunityMapWrapper from "./CommunityMapWrapper";
 import LocalGroupsList from "./LocalGroupsList";
@@ -49,10 +49,7 @@ const CommunityHome = () => {
         contents: ({onClose}) => <SetPersonalMapLocationDialog onClose={onClose} />
       });
     } else {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
     }
   }
 
@@ -63,10 +60,7 @@ const CommunityHome = () => {
         contents: ({onClose}) => <EventNotificationsDialog onClose={onClose} />
       });
     } else {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
     }
   }
 

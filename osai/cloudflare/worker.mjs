@@ -1,5 +1,6 @@
 import { Container, getContainer } from "@cloudflare/containers";
 import { DurableObject } from "cloudflare:workers";
+import { forumLoginReturnTo, osaiAccountAction, sharedOsaiAccountUrl } from "../../packages/lesswrong/lib/auth/osaiAccountLinks.ts";
 
 const slots = [0, 1, 2];
 const targetConcurrency = 4;
@@ -173,6 +174,26 @@ export default {
     }
 
     const url = new URL(env.OSAI_FORUM_URL);
+    // Shared-account navigation does not need the database or an app replica.
+    if (request.method === "GET" && env.OSAI_AUTH_URL && env.OSAI_CHAT_URL && env.OSAI_WWW_URL &&
+        (incoming.pathname === "/auth/osai/go" || incoming.pathname === "/login")) {
+      const isLoginPage = incoming.pathname === "/login";
+      const action = isLoginPage ? "signin" : osaiAccountAction(incoming.searchParams.get("to"));
+      if (!action) return new Response("Unknown destination", { status: 400 });
+      const returnTo = isLoginPage
+        ? forumLoginReturnTo(incoming.searchParams.get("returnTo") ?? undefined)
+        : incoming.searchParams.get("return");
+      const target = sharedOsaiAccountUrl(action, returnTo, env.OSAI_AUTH_URL, {
+        forumUrl: url.origin,
+        wwwUrl: new URL(env.OSAI_WWW_URL).origin,
+        chatUrl: new URL(env.OSAI_CHAT_URL).origin,
+        rocketUrl: env.OSAI_ROCKET_URL ? new URL(env.OSAI_ROCKET_URL).origin : null,
+      });
+      return new Response(null, {
+        status: 307,
+        headers: { Location: target, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+      });
+    }
     const managedDatabase = env.FORUM_DB_MODE === "managed";
     const databaseConfigured = managedDatabase
       ? !proxyOrigin && !env.FORUM_DB_SSH_HOST && env.PG_URL && env.PGUSER && env.PGPASSWORD

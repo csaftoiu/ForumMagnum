@@ -9,11 +9,10 @@ import { useMessages } from '../common/withMessages';
 import { SearchBox, Configure } from 'react-instantsearch-dom';
 import { getSearchIndexName, getSearchClient } from '../../lib/search/searchUtil';
 import { useCurrentUser } from '../common/withUser';
-import { useDialog } from '../common/withDialog';
 import CloseIcon from '@/lib/vendor/@material-ui/icons/src/Close';
 import { formatFacetFilters } from '../search/SearchAutoComplete';
 import { Hits, InstantSearch } from '../../lib/utils/componentsWithChildren';
-import LoginPopup from "../users/LoginPopup";
+import { goToOsaiSignIn } from "@/lib/auth/osaiAccountLinks";
 import SearchPagination from "../search/SearchPagination";
 import PostsListEditorSearchHit from "../search/PostsListEditorSearchHit";
 import { defineStyles } from '@/components/hooks/defineStyles';
@@ -107,7 +106,7 @@ const AddPostsToTag = ({tag}: {
   const { flash } = useMessages()
   const [ searchOpen, setSearchOpen ] = useState(false)
   const currentUser = useCurrentUser();
-  const { openDialog } = useDialog();
+
   const indexName = getSearchIndexName("Posts");
   const captureSearchState = useCaptureSearchStateChange("addPostsToTag", "Posts", indexName);
   const captureResultSelected = useCaptureSearchResultSelected();
@@ -121,10 +120,7 @@ const AddPostsToTag = ({tag}: {
 
   const onPostSelected = useCallback(async (postId: string) => {
     if (!currentUser) {
-      openDialog({
-        name: "LoginPopup",
-        contents: ({onClose}) => <LoginPopup onClose={onClose} />
-      });
+      goToOsaiSignIn();
       return
     }
     captureResultSelected({
@@ -143,7 +139,7 @@ const AddPostsToTag = ({tag}: {
     });
     setIsAwaiting(false)
     captureEvent("tagAddedToItem", {tagId: tag._id, tagName: tag.name})
-  }, [mutate, flash, tag._id, tag.name, captureEvent, captureResultSelected, openDialog, currentUser, indexName]);
+  }, [mutate, flash, tag._id, tag.name, captureEvent, captureResultSelected, currentUser, indexName]);
   return <AnalyticsContext pageElementContext="addPostsToTag">
   <div className={classNames(classes.root, {[classes.open]: searchOpen})}>
     {!searchOpen && !isAwaiting && <span

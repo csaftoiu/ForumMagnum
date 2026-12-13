@@ -1,5 +1,6 @@
+import { validateReturnUrl } from "@/lib/auth/osaiReturn";
 import { connection, NextRequest } from "next/server";
-import { getOsaiSsoConfig, validateReturnUrl } from "@/server/osaiSso/osaiSso";
+import { getOsaiSsoConfig } from "@/server/osaiSso/osaiSso";
 import { endOsaiForumSession } from "@/server/osaiSso/endOsaiForumSession";
 
 /** One hop of the sign-out-everywhere trip: end this forum's session, go on to `return`. */
