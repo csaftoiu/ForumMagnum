@@ -608,7 +608,7 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
 
   const frontispiece = osaiPostFooter && !preview && !embedded && !linkedCommentId && !permalinkedCommentId
     && !showSplashPageHeader && !post.shortform && !post.isEvent && !post.question && !post.debate && !post.draft
-    && !post.group && !post.eventImageId && !post.sequence && !marketInfo
+    && !post.group && !post.eventImageId && !sequenceId && !fullPost?.sequence && !marketInfo
     && !getPostBottomVoteComponent((post.votingSystem || "default") as VotingSystemName);
 
   const header = <>
