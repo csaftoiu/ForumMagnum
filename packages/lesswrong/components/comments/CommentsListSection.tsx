@@ -82,6 +82,31 @@ const styles = defineStyles("CommentsListSection", (theme: ThemeType) => ({
     marginTop: 4,
     fontStyle: "italic",
   },
+  osaiComposer: {
+    '&&': {
+      background: 'light-dark(#fff, #172238)',
+      border: '1px solid light-dark(#c9d3e6, #47546b)',
+      borderRadius: 11,
+      marginBottom: 8,
+    },
+    '& .form-component-EditorFormComponent': { marginBlock: 8 },
+  },
+  osaiHeading: {
+    margin: '-1px -1px 0',
+    minHeight: 50,
+    padding: '0 14px',
+    display: 'flex',
+    alignItems: 'center',
+    borderRadius: '11px 11px 0 0',
+    background: '#0a1730',
+    color: '#fff',
+    font: `650 22px/1.2 ${theme.palette.fonts.serifStack}`,
+  },
+  osaiLog: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    minHeight: 36,
+  },
   moderationLogLink: {
     "@media print": {
       display: "none",
@@ -101,6 +126,7 @@ const CommentsListSection = ({
   parentAnswerId,
   startThreadTruncated,
   newForm=true,
+  osaiPostFooter=false,
   newFormProps={},
   highlightDate,
   hideDateHighlighting,
@@ -118,6 +144,7 @@ const CommentsListSection = ({
   parentAnswerId?: string,
   startThreadTruncated?: boolean,
   newForm: boolean,
+  osaiPostFooter?: boolean,
   newFormProps?: Partial<CommentsNewFormProps>,
   highlightDate: Date|undefined,
   hideDateHighlighting?: boolean,
@@ -166,9 +193,9 @@ const CommentsListSection = ({
         && (!post?.draft || userIsDebateParticipant || userIsAdmin(currentUser))
         && <div
           id="posts-thread-new-comment"
-          className={classes.newComment}
+          className={classNames(classes.newComment, osaiPostFooter && classes.osaiComposer)}
         >
-          <div className={classes.newCommentLabel}>New Comment</div>
+          {osaiPostFooter ? <h2 className={classes.osaiHeading}>New Comment</h2> : <div className={classes.newCommentLabel}>New Comment</div>}
           {post?.isEvent && !!post.rsvps?.length && (
             <div className={classes.newCommentSublabel}>
               Everyone who RSVP'd to this event will be notified.
@@ -213,7 +240,7 @@ const CommentsListSection = ({
       <PostsPageCrosspostComments />
       <Row justifyContent="flex-end">
         <LWTooltip title="View deleted comments and banned users">
-          <Link to="/moderation" className={classes.moderationLogLink}>
+          <Link to="/moderation" className={classNames(classes.moderationLogLink, osaiPostFooter && classes.osaiLog)}>
             <MetaInfo>Moderation Log</MetaInfo>
           </Link>
         </LWTooltip>

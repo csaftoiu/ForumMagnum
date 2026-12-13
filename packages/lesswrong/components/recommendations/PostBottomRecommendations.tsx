@@ -1,4 +1,5 @@
 import { useForumType } from '@/components/hooks/useForumType';
+import classNames from "classnames";
 import React, { useMemo } from "react";
 import { registerComponent } from "../../lib/vulcan-lib/components";
 import { Link } from "../../lib/reactRouterWrapper";
@@ -28,6 +29,22 @@ const styles = defineStyles("PostBottomRecommendations", (theme: ThemeType) => (
       marginRight: -8,
     },
   },
+  osaiRoot: {
+    '&&': { margin: '8px auto 28px', maxWidth: MAX_CONTENT_WIDTH, padding: 0 },
+  },
+  osaiSection: {
+    '&&': { marginBottom: 12 },
+    padding: '12px 12px 6px',
+    borderRadius: 10,
+    background: 'light-dark(#eef3fd, #172238)',
+  },
+  osaiHeading: {
+    '&&': {
+      color: 'light-dark(#0a1730, #fff)',
+      font: `650 22px/1.2 ${theme.palette.fonts.serifStack}`,
+      marginBottom: 8,
+    },
+  },
   section: {
     maxWidth: MAX_CONTENT_WIDTH,
     margin: "0 auto 60px",
@@ -54,10 +71,11 @@ const styles = defineStyles("PostBottomRecommendations", (theme: ThemeType) => (
   },
 }));
 
-const PostBottomRecommendations = ({post, hasTableOfContents, ssr = false}: {
+const PostBottomRecommendations = ({post, hasTableOfContents, ssr = false, osaiPostFooter = false}: {
   post: PostsWithNavigation | PostsWithNavigationAndRevision | PostsList,
   hasTableOfContents?: boolean,
   ssr?: boolean,
+  osaiPostFooter?: boolean,
 }) => {
   const { isAF } = useForumType();
   const classes = useStyles(styles);
@@ -87,13 +105,16 @@ const PostBottomRecommendations = ({post, hasTableOfContents, ssr = false}: {
       }
     }
   `), {
-    variables: { limit: 3, af: isAF },
+    variables: { limit: osaiPostFooter ? 4 : 3, af: isAF },
     fetchPolicy: "cache-and-network",
     nextFetchPolicy: "cache-first",
     ssr
   });
 
-  const curatedAndPopularPosts = curatedAndPopularData?.CuratedAndPopularThisWeek?.results;
+  const weeklyResults = curatedAndPopularData?.CuratedAndPopularThisWeek?.results;
+  const curatedAndPopularPosts = osaiPostFooter
+    ? weeklyResults?.filter(result => result._id !== postId).slice(0, 3)
+    : weeklyResults;
 
   const profileUrl = userGetProfileUrl(post.user);
 
@@ -101,11 +122,11 @@ const PostBottomRecommendations = ({post, hasTableOfContents, ssr = false}: {
   const hasUserPosts = postAuthor && (moreFromAuthorLoading || !!moreFromAuthorPosts?.length);
   return (
     <AnalyticsContext pageSectionContext="postPageFooterRecommendations">
-      <div className={classes.root}>
+      <div className={classNames(classes.root, osaiPostFooter && classes.osaiRoot)}>
           <div>
             {hasUserPosts &&
-              <div className={classes.section}>
-                <div className={classes.sectionHeading}>
+              <div className={classNames(classes.section, osaiPostFooter && classes.osaiSection)}>
+                <div className={classNames(classes.sectionHeading, osaiPostFooter && classes.osaiHeading)}>
                   More from{" "}
                   <UserTooltip user={postAuthor} inlineBlock={false}>
                     <Link to={profileUrl}>{postAuthor.displayName}</Link>
@@ -126,8 +147,8 @@ const PostBottomRecommendations = ({post, hasTableOfContents, ssr = false}: {
                 </AnalyticsContext>
               </div>
             }
-            {(curatedAndPopularLoading || !!curatedAndPopularPosts?.length) && <div className={classes.section}>
-              <div className={classes.sectionHeading}>
+            {(curatedAndPopularLoading || !!curatedAndPopularPosts?.length) && <div className={classNames(classes.section, osaiPostFooter && classes.osaiSection)}>
+              <div className={classNames(classes.sectionHeading, osaiPostFooter && classes.osaiHeading)}>
                 Curated and popular this week
               </div>
               {curatedAndPopularLoading && !curatedAndPopularPosts?.length &&

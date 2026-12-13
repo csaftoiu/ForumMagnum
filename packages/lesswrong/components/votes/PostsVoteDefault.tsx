@@ -21,6 +21,35 @@ const styles = defineStyles("PostsVoteDefault", (theme: ThemeType) => ({
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
+  endSeal: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    padding: 4,
+    border: '2px solid light-dark(#0a1730, #8fb0ff)',
+    borderRadius: 40,
+    background: 'light-dark(#fff, #172238)',
+    color: 'light-dark(#1749cc, #8fb0ff)',
+    '& button': {
+      width: 60,
+      height: 54,
+      borderRadius: 30,
+      fontSize: 56,
+      '&:hover': { background: 'light-dark(#e6edff, #243857)' },
+      '&:focus-visible': { outline: '2px solid #1749cc', outlineOffset: 2 },
+      '& svg:first-child': { opacity: 1 },
+    },
+  },
+  endSealScore: {
+    minWidth: 42,
+    '&&': {
+      color: 'light-dark(#0a1730, #fff)',
+      font: `700 34px/1 ${theme.palette.fonts.serifStack}`,
+    },
+    fontVariantNumeric: 'tabular-nums',
+  },
   voteBlockFooter: {
     display: 'flex',
     flexDirection: 'column',
@@ -98,12 +127,14 @@ const PostsVoteDefault = ({
   useHorizontalLayout,
   votingSystem,
   isFooter,
+  endSeal,
 }: {
   post: PostsWithVotes,
   /** if true, display the vote arrows to the left & right of the score */
   useHorizontalLayout?: boolean,
   votingSystem?: VotingSystem<PostsWithVotes>,
   isFooter?: boolean,
+  endSeal?: boolean,
 }) => {
   const { isAF } = useForumType();
   const classes = useStyles(styles);
@@ -117,84 +148,90 @@ const PostsVoteDefault = ({
     tooltipPlacement = "top";
   }
 
+  const upvote = <TooltipRef
+    title={whyYouCantVote ?? "Click-and-hold for strong vote (click twice on mobile)"}
+    placement={tooltipPlacement}
+    popperClassName={classes.tooltip}
+  >
+    {(ref: Ref<HTMLDivElement>) => <div ref={ref} className={classNames({
+      [classes.upvote]: !useHorizontalLayout,
+      [classes.upvoteHorizontal]: useHorizontalLayout && !endSeal,
+    })}>
+      <OverallVoteButton
+        orientation="up"
+        color="secondary"
+        upOrDown="Upvote"
+        enabled={canVote}
+        {...voteProps}
+      />
+    </div>}
+  </TooltipRef>;
+  const score = <div className={classNames({
+    [classes.voteScores]: !useHorizontalLayout,
+    [classes.voteScoresHorizontal]: useHorizontalLayout && !endSeal,
+  })}>
+    <TooltipSpan
+      title={`${voteProps.voteCount} ${voteProps.voteCount === 1 ? "Vote" : "Votes"}`}
+      placement={tooltipPlacement}
+      popperClassName={classes.tooltip}
+      hideOnTouchScreens
+    >
+      <Typography
+        variant="headline"
+        className={classNames(classes.voteScore, {
+          [classes.voteScoreFooter]: isFooter && !endSeal,
+          [classes.endSealScore]: endSeal,
+        })}
+      >
+        {voteProps.baseScore}
+      </Typography>
+    </TooltipSpan>
+
+    {!!post.af && !!post.afBaseScore && !isAF &&
+      <TooltipSpan
+        title="AI Alignment Forum karma"
+        placement={tooltipPlacement}
+        popperClassName={classes.tooltip}
+      >
+        <Typography
+          variant="headline"
+          className={classNames(classes.voteScore, classes.secondaryVoteScore, {
+            [classes.voteScoreFooter]: isFooter,
+          })}>
+          Ω {post.afBaseScore}
+        </Typography>
+      </TooltipSpan>
+    }
+  </div>;
+  const downvote = <TooltipRef
+    title={whyYouCantVote ?? "Click-and-hold for strong vote (click twice on mobile)"}
+    placement={tooltipPlacement}
+    popperClassName={classes.tooltip}
+  >
+    {(ref: Ref<HTMLDivElement>) => <div ref={ref} className={classNames({
+      [classes.downvote]: !useHorizontalLayout,
+      [classes.downvoteHorizontal]: useHorizontalLayout && !endSeal,
+    })}>
+      <OverallVoteButton
+        orientation="down"
+        color="error"
+        upOrDown="Downvote"
+        enabled={canVote}
+        {...voteProps}
+      />
+    </div>}
+  </TooltipRef>;
+
   return (
-    <div className={classNames({
+    <div role={endSeal ? "group" : undefined} aria-label={endSeal ? "Post votes" : undefined} className={classNames({
+      [classes.endSeal]: endSeal,
       [classes.voteBlock]: !useHorizontalLayout,
-      [classes.voteBlockHorizontal]: useHorizontalLayout,
+      [classes.voteBlockHorizontal]: useHorizontalLayout && !endSeal,
       [classes.voteBlockFooter]: isFooter && !useHorizontalLayout,
     })}>
-      <TooltipRef
-        title={whyYouCantVote ?? "Click-and-hold for strong vote (click twice on mobile)"}
-        placement={tooltipPlacement}
-        popperClassName={classes.tooltip}
-      >
-        {(ref: Ref<HTMLDivElement>) => <div ref={ref}className={classNames({
-          [classes.upvote]: !useHorizontalLayout,
-          [classes.upvoteHorizontal]: useHorizontalLayout,
-        })}>
-          <OverallVoteButton
-            orientation="up"
-            color="secondary"
-            upOrDown="Upvote"
-            enabled={canVote}
-            {...voteProps}
-          />
-        </div>}
-      </TooltipRef>
-      <div className={classNames({
-        [classes.voteScores]: !useHorizontalLayout,
-        [classes.voteScoresHorizontal]: useHorizontalLayout,
-      })}>
-        <TooltipSpan
-          title={`${voteProps.voteCount} ${voteProps.voteCount === 1 ? "Vote" : "Votes"}`}
-          placement={tooltipPlacement}
-          popperClassName={classes.tooltip}
-          hideOnTouchScreens
-        >
-          <Typography
-            variant="headline"
-            className={classNames(classes.voteScore, {
-              [classes.voteScoreFooter]: isFooter,
-            })}
-          >
-            {voteProps.baseScore}
-          </Typography>
-        </TooltipSpan>
-
-        {!!post.af && !!post.afBaseScore && !isAF &&
-          <TooltipSpan
-            title="AI Alignment Forum karma"
-            placement={tooltipPlacement}
-            popperClassName={classes.tooltip}
-          >
-            <Typography
-              variant="headline"
-              className={classNames(classes.voteScore, classes.secondaryVoteScore, {
-                [classes.voteScoreFooter]: isFooter,
-              })}>
-              Ω {post.afBaseScore}
-            </Typography>
-          </TooltipSpan>
-        }
-      </div>
-      <TooltipRef
-        title={whyYouCantVote ?? "Click-and-hold for strong vote (click twice on mobile)"}
-        placement={tooltipPlacement}
-        popperClassName={classes.tooltip}
-      >
-        {(ref: Ref<HTMLDivElement>) => <div ref={ref} className={classNames({
-          [classes.downvote]: !useHorizontalLayout,
-          [classes.downvoteHorizontal]: useHorizontalLayout,
-        })}>
-          <OverallVoteButton
-            orientation="down"
-            color="error"
-            upOrDown="Downvote"
-            enabled={canVote}
-            {...voteProps}
-          />
-        </div>}
-      </TooltipRef>
+      {endSeal ? downvote : upvote}
+      {score}
+      {endSeal ? upvote : downvote}
     </div>
   );
 }

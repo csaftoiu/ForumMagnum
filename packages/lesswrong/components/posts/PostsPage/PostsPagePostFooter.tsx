@@ -1,3 +1,4 @@
+import { siteThemeSetting } from '@/lib/instanceSettings';
 import { useForumType } from '@/components/hooks/useForumType';
 import React from 'react';
 import { registerComponent } from '../../../lib/vulcan-lib/components';
@@ -21,6 +22,30 @@ import { useStyles } from '@/components/hooks/useStyles';
 import { breakpoints } from '@/lib/breakpoints';
 
 const styles = defineStyles("PostsPagePostFooter", (theme: ThemeType) => ({
+  endSealSection: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+    alignItems: 'center',
+    gap: 10,
+    margin: '14px 0 2px',
+    '&::before, &::after': {
+      content: '""',
+      borderTop: '2px solid light-dark(#0a1730, #8fb0ff)',
+    },
+    '@media print': { display: 'none' },
+  },
+  voteCaption: {
+    display: 'block',
+    textAlign: 'center',
+    margin: '0 0 12px',
+    color: 'light-dark(#43536c, #c4cfe3)',
+    fontFamily: theme.palette.fonts.sansSerifStack,
+    fontSize: 12,
+    '@media print': { display: 'none' },
+  },
+  osaiTags: {
+    margin: '8px 0 12px',
+  },
   footerSection: {
     display: 'flex',
     columnGap: 20,
@@ -84,18 +109,27 @@ const PostsPagePostFooter = ({post, sequenceId}: {
   post: PostsWithNavigation|PostsWithNavigationAndRevision|PostsListWithVotes,
   sequenceId: string|null,
 }) => {
-  const { isLW } = useForumType();
+  const { isLW, forumType } = useForumType();
+  const osai = siteThemeSetting.get(forumType) === "osai";
   const classes = useStyles(styles);
   const votingSystemName = (post.votingSystem || "default") as VotingSystemName;
   const votingSystem = getVotingSystemByName(votingSystemName);
-  const wordCount = post.contents?.wordCount || 0
+  const showEndSeal = osai && !post.shortform && votingSystemName === "default";
   const PostBottomSecondaryVotingComponent = postBottomSecondaryVotingComponents[votingSystemName]?.() ?? null;
 
   return <>
+    {showEndSeal && <>
+      <div className={classes.endSealSection}>
+        <AnalyticsContext pageSectionContext="lowerVoteButton">
+          <PostsVote post={post} useHorizontalLayout isFooter endSeal />
+        </AnalyticsContext>
+      </div>
+      <span className={classes.voteCaption} aria-hidden="true">Post votes</span>
+    </>}
     {!post.shortform && !post.isEvent &&
       <SuspenseWrapper name="FooterTagList">
         <AnalyticsContext pageSectionContext="tagFooter">
-          <div className={classes.footerTagList}>
+          <div className={osai ? classes.osaiTags : classes.footerTagList}>
             <FooterTagList post={post}/>
           </div>
         </AnalyticsContext>
@@ -104,11 +138,11 @@ const PostsPagePostFooter = ({post, sequenceId}: {
     {!post.shortform && isLW &&
       <>
         <div className={classes.footerSection}>
-          <div className={classNames(classes.voteBottom, classes.lwVote)}>
+          {!showEndSeal && <div className={classNames(classes.voteBottom, classes.lwVote)}>
             <AnalyticsContext pageSectionContext="lowerVoteButton">
               <PostsVote post={post} useHorizontalLayout={isFriendlyUI()} isFooter />
             </AnalyticsContext>
-          </div>
+          </div>}
           {isFriendlyUI() && <div className={classes.secondaryInfoRight}>
             <BookmarkButton documentId={post._id} collectionName="Posts" initial={post.isBookmarked} className={classes.bookmarkButton} placement='bottom-start' />
             <SharePostButton post={post} />
