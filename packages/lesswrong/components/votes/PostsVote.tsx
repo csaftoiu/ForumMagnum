@@ -4,6 +4,9 @@ import PostsVoteDefault from "./PostsVoteDefault";
 import { postBottomVotingComponents } from '@/lib/voting/votingSystemComponents';
 import type { VotingSystemName } from '@/lib/voting/votingSystemNames';
 
+export const getPostBottomVoteComponent = (votingSystemName: VotingSystemName) =>
+  postBottomVotingComponents[votingSystemName]?.() ?? null;
+
 const PostsVote = ({post, useHorizontalLayout, isFooter, endSeal}: {
   post: PostsWithVotes,
   /** if true, display the vote arrows to the left & right of the score */
@@ -14,7 +17,7 @@ const PostsVote = ({post, useHorizontalLayout, isFooter, endSeal}: {
 }) => {
   const votingSystemName = (post.votingSystem || "default") as VotingSystemName;
   const votingSystem = getVotingSystemByName(votingSystemName);
-  const Component = postBottomVotingComponents[votingSystemName]?.() ?? null;
+  const Component = getPostBottomVoteComponent(votingSystemName);
   return Component
     ? (
       <Component

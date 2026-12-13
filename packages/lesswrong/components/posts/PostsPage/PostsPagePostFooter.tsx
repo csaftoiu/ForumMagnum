@@ -7,7 +7,7 @@ import { MAX_COLUMN_WIDTH } from './constants';
 import { getVotingSystemByName } from '../../../lib/voting/getVotingSystem';
 import { isFriendlyUI } from '../../../themes/forumTheme';
 import classNames from 'classnames';
-import PostsVote from "../../votes/PostsVote";
+import PostsVote, { getPostBottomVoteComponent } from "../../votes/PostsVote";
 import BookmarkButton from "../BookmarkButton";
 import SharePostButton from "../SharePostButton";
 import PostActionsButton from "../../dropdowns/posts/PostActionsButton";
@@ -114,7 +114,7 @@ const PostsPagePostFooter = ({post, sequenceId}: {
   const classes = useStyles(styles);
   const votingSystemName = (post.votingSystem || "default") as VotingSystemName;
   const votingSystem = getVotingSystemByName(votingSystemName);
-  const showEndSeal = osai && !post.shortform && votingSystemName === "default";
+  const showEndSeal = osai && !post.shortform && !getPostBottomVoteComponent(votingSystemName);
   const PostBottomSecondaryVotingComponent = postBottomSecondaryVotingComponents[votingSystemName]?.() ?? null;
 
   return <>
