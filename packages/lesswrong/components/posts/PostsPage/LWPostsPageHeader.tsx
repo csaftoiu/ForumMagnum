@@ -20,7 +20,7 @@ import GroupLinks from "../../localGroups/GroupLinks";
 import LWPostsPageHeaderTopRight from "./LWPostsPageHeaderTopRight";
 import PostsAudioPlayerWrapper from "./PostsAudioPlayerWrapper";
 import { T3NarrationRequester } from "./T3AudioPlayer";
-import OsaiPostVoteSeal from "./OsaiPostVoteSeal";
+import OsaiPostVoteSeal, { FRONTISPIECE_WASH_BOTTOM } from "./OsaiPostVoteSeal";
 import PostsVote from "../../votes/PostsVote";
 import AudioToggle from "./AudioToggle";
 import PostActionsButton from "../../dropdowns/posts/PostActionsButton";
@@ -56,7 +56,7 @@ const styles = defineStyles('LWPostsPageHeader', (theme: ThemeType) => ({
     '&::before': {
       content: '""',
       position: 'absolute',
-      inset: '0 0 51px',
+      inset: `0 0 ${FRONTISPIECE_WASH_BOTTOM}px`,
       zIndex: -1,
       background: 'var(--frontispiece-wash)',
       boxShadow: '0 0 0 100vmax var(--frontispiece-wash)',

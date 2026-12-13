@@ -5,6 +5,12 @@ import { defineStyles } from "@/components/hooks/defineStyles";
 import { useStyles } from "@/components/hooks/useStyles";
 import PostsVote from "../../votes/PostsVote";
 
+import { POST_VOTE_SEAL_HEIGHT } from "../../votes/PostsVoteDefault";
+
+const frontispieceCaptionGap = 3;
+const frontispieceCaptionLineHeight = 15;
+export const FRONTISPIECE_WASH_BOTTOM = POST_VOTE_SEAL_HEIGHT / 2 + frontispieceCaptionGap + frontispieceCaptionLineHeight;
+
 const styles = defineStyles("OsaiPostVoteSeal", (theme: ThemeType) => ({
   endSealSection: {
     display: 'grid',
@@ -31,7 +37,7 @@ const styles = defineStyles("OsaiPostVoteSeal", (theme: ThemeType) => ({
     '&&': { margin: 0 },
   },
   frontispieceCaption: {
-    '&&': { margin: '3px 0 0' },
+    '&&': { margin: `${frontispieceCaptionGap}px 0 0`, lineHeight: `${frontispieceCaptionLineHeight}px` },
   },
 }));
 
