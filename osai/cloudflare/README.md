@@ -161,6 +161,28 @@ revoke both sets of still-active tokens before switching the verifier. Keep the
 registry and cursor, and confirm the provider's legacy entry flow before
 exposing such a rollback.
 
+### Guest-only Forum
+
+`OSAI_GUEST_ONLY=true` is an opt-in Worker variable and requires
+`OSAI_SSO_V3=true`. Keep the running v3 image, grant registry and profile
+cursor. The edge forwards anonymous reads and blocks Forum sign-in, callback,
+logout, writes and new WebSocket upgrades. GraphQL GET queries can read
+public data. The usual GraphQL POST transport is unavailable, including for
+read queries. Upstream cookies are withheld from public responses so browsers
+keep their existing session cookies. The shared hint is passed to the renderer
+solely to keep the browser from mistaking it for a new sign-in.
+
+The switch does not close an upgraded connection or long-lived response
+accepted before activation. Verify those have drained before treating the
+Forum as fully guest-only. The container's profile poll uses loopback and
+continues; it can record real provider expiry or revocation.
+
+Before restoring normal mode, verify the provider is serving the current
+grant feed and that Forum completed a poll against it. `lastPolledAt` alone
+only records a poll attempt. Confirm a current grant still works and an ended
+grant stays denied, then remove the Worker variable. A prior browser session
+must pass the same v3 checks after restoration.
+
 ## Check the live release
 
 Request `/api/health`, check the homepage for the imported articles, and complete
