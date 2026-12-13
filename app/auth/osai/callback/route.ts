@@ -7,7 +7,7 @@ import { getForumTypeForRequest } from "@/server/utils/requestUtil";
 import { createAndSetToken } from "@/server/vulcan-lib/apollo-server/authentication";
 import { userIsBanned } from "@/server/loginTokens";
 import {
-  constantTimeEquals, fetchForumGrant, fetchProfileWithCode, getOsaiSsoConfig, PENDING_COOKIE,
+  constantTimeEquals, fetchProfileWithCode, getOsaiSsoConfig, PENDING_COOKIE,
   PENDING_COOKIE_PATH, unsealPending, upsertUserFromProfile, isOsaiSsoV3Enabled,
 } from "@/server/osaiSso/osaiSso";
 
@@ -38,9 +38,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const profile = await fetchProfileWithCode(code, pending.verifier, config);
+    const { profile, grant } = await fetchProfileWithCode(code, pending.verifier, config, v3 ? state : undefined);
     if (!profile.active) return response;
-    const grant = v3 ? await fetchForumGrant(state, profile.mmUserId, config) : undefined;
     const forumType = getForumTypeForRequest(request);
     const user = await upsertUserFromProfile(profile, config, forumType);
     if (user.deleted || userIsBanned(user)) return response;

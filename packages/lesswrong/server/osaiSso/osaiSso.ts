@@ -10,7 +10,7 @@ import { createUser, updateUser } from "@/server/collections/users/mutations";
 import { createAdminContext, createAnonymousContext } from "@/server/vulcan-lib/createContexts";
 import { invalidateLoginTokensFor } from "@/server/vulcan-lib/apollo-server/authentication";
 import { getSqlClientOrThrow } from "@/server/sql/sqlClient";
-import { endForumGrant, parseForumGrant, pruneForumGrants, syncForumGrantAccount } from "./forumGrants";
+import { endForumGrant, parseForumGrant, pruneForumGrants, syncForumGrantAccount, type ActiveForumGrant } from "./forumGrants";
 import type { ForumTypeString } from "@/lib/instanceSettings";
 
 export function isDirectOsaiOAuthEnabled(): boolean {
@@ -152,7 +152,7 @@ function displayNameOf(me: MattermostMe): string {
  * Exchange the code, read who signed in, then revoke the chat token at once:
  * Mattermost tokens are not scoped, so the forum must not keep one.
  */
-export async function fetchProfileWithCode(code: string, verifier: string, config: OsaiSsoConfig): Promise<OsaiProfile> {
+export async function fetchProfileWithCode(code: string, verifier: string, config: OsaiSsoConfig, grantState?: string) {
   const tokenResponse = await fetch(`${config.chatBackendUrl}/oauth/access_token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
@@ -173,6 +173,18 @@ export async function fetchProfileWithCode(code: string, verifier: string, confi
     throw new Error("OSAI SSO: token response had no access token");
   }
   const auth = { Authorization: `Bearer ${accessToken}` };
+  const revokeToken = async () => {
+    const logout = await fetch(`${config.chatBackendUrl}/api/v4/users/logout`, { method: "POST", headers: auth })
+      .catch((e) => e as Error);
+    if (logout instanceof Error || !logout.ok) {
+      // eslint-disable-next-line no-console
+      console.error("OSAI SSO: could not revoke the chat token after sign-in");
+    }
+  };
+
+  let profile: OsaiProfile;
+  let grant: ActiveForumGrant | undefined;
+  let revocation: Promise<void> | undefined;
   try {
     const meResponse = await fetch(`${config.chatBackendUrl}/api/v4/users/me`, { headers: auth });
     if (!meResponse.ok) {
@@ -182,15 +194,20 @@ export async function fetchProfileWithCode(code: string, verifier: string, confi
     if (!me.id || !me.username) {
       throw new Error("OSAI SSO: /users/me returned no id or username");
     }
-    return { mmUserId: me.id, username: me.username, displayName: displayNameOf(me), active: me.delete_at === 0 };
-  } finally {
-    const logout = await fetch(`${config.chatBackendUrl}/api/v4/users/logout`, { method: "POST", headers: auth })
-      .catch((e) => e as Error);
-    if (logout instanceof Error || !logout.ok) {
-      // eslint-disable-next-line no-console
-      console.error("OSAI SSO: could not revoke the chat token after sign-in");
+    profile = { mmUserId: me.id, username: me.username, displayName: displayNameOf(me), active: me.delete_at === 0 };
+    // Grant verification uses the provider browser session. This cleanup only
+    // revokes the distinct OAuth bearer used to read the profile.
+    revocation = revokeToken();
+    if (grantState && profile.active) {
+      grant = await fetchForumGrant(grantState, profile.mmUserId, config);
     }
+  } finally {
+    await (revocation ?? revokeToken());
   }
+  if (grant && grant.expiresAt.getTime() <= Date.now()) {
+    throw new Error("OSAI session expiry has passed");
+  }
+  return { profile, grant };
 }
 
 export async function fetchForumGrant(state: string, mmUserId: string, config: OsaiSsoConfig) {
