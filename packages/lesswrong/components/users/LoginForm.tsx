@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { OsaiSharedAuthContext } from '../layout/OsaiSharedAuth';
 import { useLocation } from '../../lib/routeUtil';
 import { defineStyles, useStyles } from '../hooks/useStyles.tsx';
 
@@ -31,11 +32,12 @@ const LoginForm = ({ returnTo }: {
   autoFocus?: boolean,
 }) => {
   const classes = useStyles(styles);
+  const sharedAuth = useContext(OsaiSharedAuthContext);
   const { location } = useLocation();
   const back = returnTo ?? `${location.pathname}${location.search}`;
 
   return <div className={classes.root}>
-    <a className={classes.primary} {...(returnTo ? { href: osaiAccountHref("signin", returnTo) } : osaiAccountLinkProps("signin", back))}>Sign in</a>
+    <a className={classes.primary} {...(returnTo ? { href: osaiAccountHref("signin", returnTo, sharedAuth) } : osaiAccountLinkProps("signin", back, sharedAuth))}>Sign in</a>
   </div>;
 }
 

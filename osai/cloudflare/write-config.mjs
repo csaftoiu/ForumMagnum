@@ -34,6 +34,7 @@ const config = JSON.parse(readFileSync(new URL("./wrangler.jsonc", import.meta.u
 const resolvePath = (path) => fileURLToPath(new URL(path, import.meta.url));
 config.main = resolvePath(config.main);
 config.vars.OSAI_FORUM_URL = url.origin;
+if (process.env.OSAI_SSO_V3 === "true") config.vars.OSAI_SSO_V3 = "true";
 if (ingressOrigin) config.vars.OSAI_FORUM_INGRESS_URL = ingressOrigin;
 if (customDomain) {
   config.workers_dev = false;

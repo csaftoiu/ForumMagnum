@@ -12,7 +12,7 @@ if (( $# > 1 )); then
   printf 'Usage: %s [--managed]\n' "$0" >&2
   exit 2
 fi
-cat "$db_dir/$prelude" "$db_dir/../../../schema/accepted_schema.sql" "$db_dir/finish.sql"
+cat "$db_dir/$prelude" "$db_dir/../../../schema/accepted_schema.sql" "$db_dir/finish.sql" "$db_dir/forum-grants.sql"
 
 # Use the same names and MD5 hashes as Umzug's skipMigrationsAfterDatabaseInit.
 for migration in "$db_dir"/../../../packages/lesswrong/server/migrations/*.ts; do

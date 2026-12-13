@@ -10,10 +10,15 @@ import { createUser, updateUser } from "@/server/collections/users/mutations";
 import { createAdminContext, createAnonymousContext } from "@/server/vulcan-lib/createContexts";
 import { invalidateLoginTokensFor } from "@/server/vulcan-lib/apollo-server/authentication";
 import { getSqlClientOrThrow } from "@/server/sql/sqlClient";
+import { endForumGrant, parseForumGrant, pruneForumGrants, syncForumGrantAccount } from "./forumGrants";
 import type { ForumTypeString } from "@/lib/instanceSettings";
 
 export function isDirectOsaiOAuthEnabled(): boolean {
   return process.env.OSAI_SSO_DIRECT_OAUTH === "true";
+}
+
+export function isOsaiSsoV3Enabled() {
+  return process.env.OSAI_SSO_V3 === "true" && !!process.env.OSAI_AUTH_URL;
 }
 
 function requiredEnv(name: string): string {
@@ -55,6 +60,7 @@ interface PendingSignIn {
   verifier: string;
   returnUrl: string;
   createdAt: number;
+  browserHint?: string;
 }
 
 function cookieKey(config: OsaiSsoConfig): Buffer {
@@ -83,11 +89,14 @@ export function unsealPending(sealed: string | undefined, config: OsaiSsoConfig)
   }
 }
 
-export function newPendingSignIn(returnUrl: string) {
+export function newPendingSignIn(returnUrl: string, browserHint?: string) {
   const state = crypto.randomBytes(32).toString("base64url");
   const verifier = crypto.randomBytes(48).toString("base64url");
   const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
-  return { pending: { state, verifier, returnUrl, createdAt: Date.now() }, challenge };
+  return {
+    pending: { state, verifier, returnUrl, createdAt: Date.now(), ...(browserHint && { browserHint }) },
+    challenge,
+  };
 }
 
 export function constantTimeEquals(a: string, b: string): boolean {
@@ -100,7 +109,7 @@ export function callbackUrl(config: OsaiSsoConfig): string {
   return `${config.forumUrl}/auth/osai/callback`;
 }
 
-export function authorizeUrl(config: OsaiSsoConfig, state: string, challenge: string): string {
+export function authorizeUrl(config: OsaiSsoConfig, state: string, challenge: string, silent = false): string {
   const params = new URLSearchParams({
     response_type: "code",
     client_id: config.clientId,
@@ -109,6 +118,7 @@ export function authorizeUrl(config: OsaiSsoConfig, state: string, challenge: st
     code_challenge: challenge,
     code_challenge_method: "S256",
   });
+  if (silent) params.set("prompt", "none");
   return `${config.chatUrl}/oauth/authorize?${params.toString()}`;
 }
 
@@ -183,6 +193,22 @@ export async function fetchProfileWithCode(code: string, verifier: string, confi
   }
 }
 
+export async function fetchForumGrant(state: string, mmUserId: string, config: OsaiSsoConfig) {
+  const basic = Buffer.from(`${config.clientId}:${config.clientSecret}`).toString("base64");
+  const url = new URL(`${config.chatBackendUrl}/plugins/org.osaidefense.sso/api/v1/grant`);
+  url.searchParams.set("state", state);
+  const response = await fetch(url, {
+    headers: { Authorization: `Basic ${basic}`, Accept: "application/json" },
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Cannot verify the shared OSAI session");
+  const result = await response.json() as { grant: unknown; mm_user_id: unknown };
+  const grant = parseForumGrant(result.grant, result.mm_user_id);
+  if (grant.mmUserId !== mmUserId) throw new Error("OSAI session account mismatch");
+  return grant;
+}
+
 async function findByMmId(mmUserId: string): Promise<DbUser | null> {
   return await Users.findOne({ "services.osai.id": mmUserId });
 }
@@ -251,9 +277,21 @@ async function pullProfiles(forumType: ForumTypeString, config: OsaiSsoConfig, c
     throw new Error(`OSAI SSO: profile sync failed with HTTP ${response.status}`);
   }
   const body = await response.json() as {
-    cursor: number,
-    users: Array<{ mm_user_id: string, username: string, display_name: string, active: boolean }>,
+    cursor: number;
+    users: Array<{ mm_user_id: string; username: string; display_name: string; active: boolean }>;
+    ended_sessions?: Array<{ grant: string; mm_user_id: string; at: number }>;
   };
+  const v3 = isOsaiSsoV3Enabled();
+  if (v3) {
+    if (!Array.isArray(body.ended_sessions)) throw new Error("OSAI session revocation feed is unavailable");
+    for (const event of body.ended_sessions) {
+      if (!Number.isSafeInteger(event.at) || event.at <= 0 || event.at > 8.64e15) {
+        throw new Error("Invalid OSAI session revocation timestamp");
+      }
+      await endForumGrant(parseForumGrant(event.grant, event.mm_user_id), new Date(event.at));
+    }
+    await pruneForumGrants();
+  }
   let applied = 0;
   for (const entry of body.users) {
     const user = await findByMmId(entry.mm_user_id);
@@ -264,7 +302,9 @@ async function pullProfiles(forumType: ForumTypeString, config: OsaiSsoConfig, c
       displayName: entry.display_name,
       active: entry.active,
     };
-    if (!profile.active) {
+    if (v3) {
+      await syncForumGrantAccount(user._id, profile.active);
+    } else if (!profile.active) {
       await invalidateLoginTokensFor(user._id);
     }
     try {

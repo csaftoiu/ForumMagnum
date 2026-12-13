@@ -1,5 +1,6 @@
 import { sanitizeLoginReturnTo } from "./loginNotices.ts";
 import { validateReturnUrl, type OsaiReturnOrigins } from "./osaiReturn.ts";
+import { forumSessionDestination } from "./osaiForumSession.ts";
 
 const sharedAccountPaths = {
   signin: "/sso/signin",
@@ -17,19 +18,38 @@ export function sharedOsaiAccountUrl(
   returnTo: string | null,
   authOrigin: string,
   origins: OsaiReturnOrigins,
+  v3 = false,
 ) {
+  return accountUrl(action, validateReturnUrl(returnTo, origins), authOrigin, v3 ? origins.forumUrl : undefined);
+}
+
+function accountUrl(action: keyof typeof sharedAccountPaths, returnTo: string, authOrigin: string, forumOrigin?: string) {
   const target = new URL(sharedAccountPaths[action], authOrigin);
-  if (action !== "account") target.searchParams.set("return", validateReturnUrl(returnTo, origins));
+  if (action !== "account") {
+    const signIn = action === "signin" || action === "signup";
+    const destination = forumOrigin && signIn && new URL(returnTo).origin === forumOrigin
+      ? forumSessionDestination(forumOrigin, "login", returnTo)
+      : returnTo;
+    target.searchParams.set("return", destination);
+  }
   return target.href;
 }
 
 export function forumLoginReturnTo(raw: string | undefined) {
   const path = sanitizeLoginReturnTo(raw);
-  return /^\/login(?:[/?#]|$)/i.test(path) ? "/" : path;
+  return /^\/(?:login|logout|auth\/osai)(?:[/?#]|$)/i.test(path) ? "/" : path;
 }
 
 /** Forum links into the shared OSAI Defense account (the chat owns sign-in). */
-export function osaiAccountHref(to: keyof typeof sharedAccountPaths, returnTo?: string) {
+export interface ForumSharedAuthOrigins { authOrigin: string; forumOrigin: string }
+
+export function osaiAccountHref(to: keyof typeof sharedAccountPaths, returnTo?: string, canonical?: ForumSharedAuthOrigins) {
+  if (canonical) {
+    const target = new URL(returnTo ?? "/", canonical.forumOrigin);
+    if (target.origin === canonical.forumOrigin) {
+      return accountUrl(to, target.href, canonical.authOrigin, canonical.forumOrigin);
+    }
+  }
   const params = new URLSearchParams({ to });
   if (returnTo) params.set("return", returnTo);
   return `/auth/osai/go?${params.toString()}`;
@@ -38,7 +58,10 @@ export function osaiAccountHref(to: keyof typeof sharedAccountPaths, returnTo?: 
 /** Sign in after a forum action that is available only to members. */
 export function goToOsaiSignIn() {
   const { pathname, search, hash } = window.location;
-  window.location.assign(osaiAccountHref("signin", pathname + search + hash));
+  const authOrigin = document.querySelector<HTMLElement>("[data-osai-auth-origin]")?.dataset.osaiAuthOrigin;
+  window.location.assign(osaiAccountHref(
+    "signin", pathname + search + hash, authOrigin ? { authOrigin, forumOrigin: window.location.origin } : undefined,
+  ));
 }
 
 /**
@@ -46,9 +69,9 @@ export function goToOsaiSignIn() {
  * page. The server render cannot know the #hash; an inline script in
  * PageBackgroundWrapper refreshes `return` from window.location at click time.
  */
-export function osaiAccountLinkProps(to: "signin" | "signup" | "signout", fallbackReturn: string) {
+export function osaiAccountLinkProps(to: "signin" | "signup" | "signout", fallbackReturn: string, canonical?: ForumSharedAuthOrigins) {
   return {
-    href: osaiAccountHref(to, fallbackReturn),
+    href: osaiAccountHref(to, fallbackReturn, canonical),
     "data-osai-account": to,
   };
 }

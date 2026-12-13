@@ -1,6 +1,10 @@
 import { Container, getContainer } from "@cloudflare/containers";
 import { DurableObject } from "cloudflare:workers";
 import { forumLoginReturnTo, osaiAccountAction, sharedOsaiAccountUrl } from "../../packages/lesswrong/lib/auth/osaiAccountLinks.ts";
+import {
+  FORUM_LOGIN_COOKIES, FORUM_OSAI_ATTEMPT, FORUM_OSAI_DOCUMENT, FORUM_OSAI_HINT, forumSessionDestination,
+  osaiCookieValue, SHARED_OSAI_HINT, sharedOsaiHint,
+} from "../../packages/lesswrong/lib/auth/osaiForumSession.ts";
 
 const slots = [0, 1, 2];
 const targetConcurrency = 4;
@@ -18,6 +22,7 @@ const containerEnvNames = [
   "OSAI_SSO_CLIENT_ID",
   "OSAI_SSO_CLIENT_SECRET",
   "OSAI_SSO_DIRECT_OAUTH",
+  "OSAI_SSO_V3",
   "OSAI_ADMIN_MM_ID",
   "OSAI_CHAT_URL",
   "OSAI_AUTH_URL",
@@ -174,6 +179,7 @@ export default {
     }
 
     const url = new URL(env.OSAI_FORUM_URL);
+    const v3 = env.OSAI_SSO_V3 === "true" && !!env.OSAI_AUTH_URL;
     // Shared-account navigation does not need the database or an app replica.
     if (request.method === "GET" && env.OSAI_AUTH_URL && env.OSAI_CHAT_URL && env.OSAI_WWW_URL &&
         (incoming.pathname === "/auth/osai/go" || incoming.pathname === "/login")) {
@@ -188,7 +194,7 @@ export default {
         wwwUrl: new URL(env.OSAI_WWW_URL).origin,
         chatUrl: new URL(env.OSAI_CHAT_URL).origin,
         rocketUrl: env.OSAI_ROCKET_URL ? new URL(env.OSAI_ROCKET_URL).origin : null,
-      });
+      }, v3);
       return new Response(null, {
         status: 307,
         headers: { Location: target, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
@@ -207,9 +213,42 @@ export default {
     const headers = new Headers(request.headers);
     for (const header of [
       proxyTokenHeader, proxyClientIpHeader, "cf-container-target-port", "CF-Connecting-IP",
-      "Forwarded", "X-Forwarded-For", "X-Real-IP",
+      "Forwarded", "X-Forwarded-For", "X-Real-IP", FORUM_OSAI_DOCUMENT,
     ]) {
       headers.delete(header);
+    }
+    if (v3 && !url.pathname.startsWith("/auth/osai/") && url.pathname !== "/logout") {
+      const cookies = headers.get("Cookie");
+      const hint = sharedOsaiHint(osaiCookieValue(cookies, SHARED_OSAI_HINT));
+      const boundHint = osaiCookieValue(cookies, FORUM_OSAI_HINT);
+      const hasLocalSession = FORUM_LOGIN_COOKIES.some((name) => !!osaiCookieValue(cookies, name));
+      const isDocument = request.method === "GET" && headers.get("Sec-Fetch-Dest") === "document"
+        && !/^\/(?:api(?:\/|$)|graphql(?:\/|$)|_next(?:\/|$))/.test(url.pathname);
+      if (isDocument && hasLocalSession && !hint) {
+        return new Response(null, {
+          status: 307,
+          headers: { Location: forumSessionDestination(url.origin, "logout", url.href), "Cache-Control": "no-store" },
+        });
+      }
+      const hasCurrentSession = hasLocalSession && hint && hint === boundHint;
+      if (isDocument && hint && !hasCurrentSession && hint !== osaiCookieValue(cookies, FORUM_OSAI_ATTEMPT)) {
+        return new Response(null, {
+          status: 307,
+          headers: { Location: forumSessionDestination(url.origin, "login", url.href), "Cache-Control": "no-store" },
+        });
+      }
+      if (!hasCurrentSession) {
+        // Do not allow direct API requests to use a mismatched or cleared browser session.
+        headers.delete("loginToken");
+        if (hasLocalSession) {
+          const retained = cookies.split(";").map((part) => part.trim())
+            .filter((part) => !FORUM_LOGIN_COOKIES.some((name) => part.startsWith(`${name}=`)));
+          if (retained.length) headers.set("Cookie", retained.join("; "));
+          else headers.delete("Cookie");
+        }
+      } else if (isDocument) {
+        headers.set(FORUM_OSAI_DOCUMENT, url.pathname + url.search);
+      }
     }
     if (clientIp) headers.set("X-Forwarded-For", clientIp);
     headers.set("Host", url.host);

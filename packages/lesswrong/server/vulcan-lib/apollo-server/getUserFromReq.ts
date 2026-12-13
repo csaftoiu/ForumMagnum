@@ -1,8 +1,9 @@
+import { cache } from "react";
 import { hashLoginToken, userIsBanned } from '@/server/loginTokens';
 import UsersRepo from '@/server/repos/UsersRepo';
 import type { NextRequest } from 'next/server';
 
-export const getUser = async (loginToken: string|null): Promise<DbUser|null> => {
+export const getUser = cache(async (loginToken: string|null): Promise<DbUser|null> => {
   if (!loginToken) return null;
   if (typeof loginToken !== 'string') throw new Error("Login token is not a string");
 
@@ -13,7 +14,7 @@ export const getUser = async (loginToken: string|null): Promise<DbUser|null> => 
   if (userIsBanned(user)) return null;
 
   return user
-};
+});
 
 export const getUserFromReq = async (req: NextRequest): Promise<DbUser | null> => {
   // We check both cookies and headers, because requests from the browser come with cookies,

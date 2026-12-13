@@ -1,6 +1,6 @@
 import { validateReturnUrl } from "@/lib/auth/osaiReturn";
 import { connection, NextRequest, NextResponse } from "next/server";
-import { getOsaiSsoConfig, isDirectOsaiOAuthEnabled } from "@/server/osaiSso/osaiSso";
+import { getOsaiSsoConfig, isDirectOsaiOAuthEnabled, isOsaiSsoV3Enabled } from "@/server/osaiSso/osaiSso";
 
 import { osaiAccountAction, sharedOsaiAccountUrl } from "@/lib/auth/osaiAccountLinks";
 
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/logout", config.forumUrl), { headers: { "Cache-Control": "no-store" } });
   }
 
-  return NextResponse.redirect(sharedOsaiAccountUrl(destination, returnUrl, config.authUrl ?? config.chatUrl, config), {
+  return NextResponse.redirect(sharedOsaiAccountUrl(destination, returnUrl, config.authUrl ?? config.chatUrl, config, isOsaiSsoV3Enabled()), {
     headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
   });
 }

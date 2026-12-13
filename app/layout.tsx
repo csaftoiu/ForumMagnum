@@ -2,7 +2,10 @@ import "@/components/momentjs";
 
 import React, { Suspense } from "react";
 import ClientAppGenerator from "@/components/layout/ClientAppGenerator";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { OsaiSharedAuth } from "@/components/layout/OsaiSharedAuth";
+import { forumSessionDestination, FORUM_OSAI_DOCUMENT } from "@/lib/auth/osaiForumSession";
 import ClientIDAssigner from "@/components/analytics/ClientIDAssigner";
 import { TIMEZONE_COOKIE } from "@/lib/cookies/cookies";
 import { SharedScripts } from "@/components/next/SharedScripts";
@@ -76,10 +79,29 @@ const ClientAppGeneratorWithRequestId = async ({ children }: {
   // The head bootstrap is prerendered at build time. Send this runtime
   // setting before the app so hydration uses the same navigation as SSR.
   const legacyNavigation = osaiLegacyNavigationSetting.get("LessWrong");
+  const sharedAuth = process.env.OSAI_SSO_V3 === "true" && process.env.OSAI_AUTH_URL && process.env.OSAI_FORUM_URL
+    ? { authOrigin: new URL(process.env.OSAI_AUTH_URL).origin, forumOrigin: new URL(process.env.OSAI_FORUM_URL).origin }
+    : undefined;
+  if (sharedAuth) {
+    const path = (await headers()).get(FORUM_OSAI_DOCUMENT);
+    const token = cookieStore.get("loginToken")?.value;
+    if (path?.startsWith("/") && !path.startsWith("//") && token) {
+      const { getUser } = await import("@/server/vulcan-lib/apollo-server/getUserFromReq");
+      if (!await getUser(token)) {
+        const original = new URL(path, sharedAuth.forumOrigin);
+        if (original.origin === sharedAuth.forumOrigin) {
+          redirect(forumSessionDestination(sharedAuth.forumOrigin, "login", original.href));
+        }
+      }
+    }
+  }
+  const chatOrigin = sharedAuth && process.env.OSAI_CHAT_URL ? new URL(process.env.OSAI_CHAT_URL).origin : undefined;
   return <>
     <script dangerouslySetInnerHTML={{__html: `window.publicInstanceSettings.LessWrong.osaiLegacyNavigation = ${legacyNavigation};`}}/>
-    <ClientAppGenerator abTestGroupsUsed={{}} requestId={requestId} forumType={forumType} ssrTimezone={ssrTimezone}>
-      {children}
-    </ClientAppGenerator>
+    <OsaiSharedAuth origins={sharedAuth} chatOrigin={chatOrigin}>
+      <ClientAppGenerator abTestGroupsUsed={{}} requestId={requestId} forumType={forumType} ssrTimezone={ssrTimezone}>
+        {children}
+      </ClientAppGenerator>
+    </OsaiSharedAuth>
   </>;
 }

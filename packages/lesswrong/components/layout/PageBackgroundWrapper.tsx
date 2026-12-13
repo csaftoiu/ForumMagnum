@@ -32,11 +32,26 @@ const osaiAccountReturnScript = `
     var a = e.target && e.target.closest && e.target.closest("a[data-osai-account]");
     if (!a) return;
     var u = new URL(a.href);
-    u.searchParams.set("return", location.pathname + location.search + location.hash);
-    a.href = u.toString();
+    var live = location.pathname + location.search + location.hash;
+    var authOrigin = document.querySelector("[data-osai-auth-origin]")?.dataset.osaiAuthOrigin;
+    var action = a.dataset.osaiAccount;
+    if (authOrigin && (action === "signin" || action === "signup" || action === "signout")) {
+      u = new URL("/sso/" + action, authOrigin);
+      var dest = new URL(location.href);
+      if (action !== "signout") {
+        var entry = new URL("/auth/osai/login", location.origin);
+        entry.searchParams.set("return", dest.href);
+        dest = entry;
+      }
+      u.searchParams.set("return", dest.href);
+    } else {
+      u.searchParams.set("return", live);
+    }
+    a.href = u.href;
   }
   document.addEventListener("click", fix, true);
   document.addEventListener("auxclick", fix, true);
+  document.addEventListener("contextmenu", fix, true);
 })()`;
 
 function getThemeClassnameFromCookie() {

@@ -107,6 +107,27 @@ and the trusted client address. Preserve response cookies, redirects and
 streaming, and keep auth and authenticated responses out of proxy caches.
 Use the public forum origin for browser smoke tests.
 
+## Shared sign-in v3
+
+Before enabling v3, verify the identity provider supports silent OAuth,
+one-time Forum grants, the session status endpoint, and the revocation feed.
+Apply `osai/cloudflare/db/forum-grants.sql` as the existing database owner in
+a single transaction. It creates the grant registry and gives the existing
+Forum app role access to that table. Fresh Forum database bootstrap includes it.
+
+Set `OSAI_SSO_V3=true` when generating the release configuration with
+`write-config.mjs`. The Worker passes the setting to the image. Keep the
+existing OAuth registration and binding names. For an isolated non-Worker
+test, pass the same flag into the Forum runtime and use only fixture origins
+and credentials. The ordinary configuration generator leaves v3 off.
+
+Verify direct shared sign-in from a deep link, silent sign-in in another tab,
+and the provider sign-out for one browser. Confirm a second browser remains
+signed in. Deactivate that same identity, wait for the existing warm-replica
+profile poll, and confirm both Forum tokens are invalidated. Reactivation
+should permit a fresh login for the same Forum user. Also verify the guest
+reads without the provider. Keep the grant table through rollback.
+
 ## Check the live release
 
 Request `/api/health`, check the homepage for the imported articles, and complete

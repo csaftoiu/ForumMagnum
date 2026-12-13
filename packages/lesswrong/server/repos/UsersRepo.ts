@@ -1,3 +1,4 @@
+import { FORUM_OSAI_SESSION_SECONDS } from "@/lib/auth/osaiForumSession";
 import AbstractRepo from "./AbstractRepo";
 import Users from "../../server/collections/users/collection";
 import { recordPerfMetrics } from "./perfMetricWrapper";
@@ -63,7 +64,13 @@ class UsersRepo extends AbstractRepo<"Users"> {
       JOIN "LoginTokens" lt ON lt."userId"=u."_id"
       WHERE lt."hashedToken" = $1
         AND lt."loggedOutAt" IS NULL
-    `, [hashedToken]);
+        AND (
+          NOT $2::boolean OR (
+            lt."createdAt" >= now() - make_interval(secs => $3)
+            AND u.services->'osai'->'active' IS DISTINCT FROM 'false'::jsonb
+          )
+        )
+    `, [hashedToken, process.env.OSAI_SSO_V3 === "true", FORUM_OSAI_SESSION_SECONDS]);
   }
 
   getUsersWhereLocationIsInNotificationRadius(location: MongoNearLocation): Promise<Array<DbUser>> {

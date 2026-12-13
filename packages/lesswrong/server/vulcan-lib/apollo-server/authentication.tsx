@@ -1,3 +1,5 @@
+import { FORUM_OSAI_SESSION_SECONDS } from "@/lib/auth/osaiForumSession";
+import { insertForumGrantToken, type ForumGrant } from "@/server/osaiSso/forumGrants";
 import type { ForumTypeString } from "@/lib/instanceSettings";
 import React from 'react'
 import { randomBytes } from "crypto";
@@ -109,13 +111,20 @@ function isValidCharInUsername(ch: string): boolean {
   return !restrictedChars.includes(ch);
 }
 
-export async function createAndSetToken(headers: Headers|undefined, user: DbUser, forumType: ForumTypeString) {
+export async function createAndSetToken(headers: Headers|undefined, user: DbUser, forumType: ForumTypeString, grant?: ForumGrant) {
   const { cookies } = await import('next/headers');
 
   const token = randomBytes(32).toString('hex');
+  const hashedToken = hashLoginToken(token);
+  if (grant) {
+    await insertForumGrantToken(user._id, hashedToken, grant);
+  } else {
+    await insertHashedLoginToken(user._id, hashedToken);
+  }
+
   const cookieStore = await cookies();
   cookieStore.set("loginToken", token, {
-    maxAge: 315360000,
+    maxAge: grant ? FORUM_OSAI_SESSION_SECONDS : 315360000,
     path: "/",
     // Not readable by client-side JS, so an XSS can't exfiltrate it
     httpOnly: true,
@@ -123,9 +132,6 @@ export async function createAndSetToken(headers: Headers|undefined, user: DbUser
     secure: !isDevelopment,
     sameSite: "lax",
   });
-
-  const hashedToken = hashLoginToken(token)
-  await insertHashedLoginToken(user._id, hashedToken)
 
   registerLoginEvent(user, headers, forumType)
   return token
