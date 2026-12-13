@@ -20,6 +20,7 @@ export const prodLw = {
     pages: "Wiki pages",
     tag: "Tag",
     tags: "Tags",
+    edits: "Wiki Edits and Discussion",
   },
   aboutPostId: "FoCwmT5yWmnqGMjfh",
   faqPostId: "meMHPPb5yG85LZ5Rx",
