@@ -108,6 +108,7 @@ def import_rows(cursor, posts, comments, tags, *, compare=False):
     changes = Counter()
     authors = {}
     post_ids = {row["id"] for row in posts}
+    tag_titles = {tag["slug"]: tag["title"] for tag in tags}
 
     def save(table, initial=None, **row):
         result = persist(cursor, table, row, initial, compare=compare)
@@ -134,6 +135,13 @@ def import_rows(cursor, posts, comments, tags, *, compare=False):
         author_url = public_author.get("url")
         attribution = f' · <a href="{escape(author_url, quote=True)}">Source author</a>' if author_url else ""
         body += f'<p><a href="{escape(source_url, quote=True)}">View original on OSAI Defense</a>{attribution}</p>'
+        if table == "Posts" and not item["shortform"]:
+            links = [
+                f'<a href="/w/{escape(slug, quote=True)}">{escape(tag_titles[slug])}</a>'
+                for slug in dict.fromkeys(item["tags"]) if slug in tag_titles
+            ]
+            if links:
+                body += f'<p>Source tags: {", ".join(links)}</p>'
         revision_id = local_id(table, item["id"])
         # The wiki endpoint does not expose a source date. Store first import
         # time once and exclude it from the fields later updated from the source.

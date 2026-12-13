@@ -17,12 +17,24 @@ DATE = r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\dZ)"
 # IDs and wiki-only flag observed on the source's public home and wiki index.
 QUICKTAKES = {"p7ALTApghAeL7Lysv": "superpager-s-shortform"}
 WIKI = {
+    "building-with-open-models": ("JGcpe6YPj9LtdKFjG", False),
     "community": ("c5dde5MWfXNBvsXRB", False),
+    "competition-and-markets": ("qsQxyyRtahPJnfkf4", False),
+    "compute-threshold": ("TR4w5scrvPCrQkKk2", True),
+    "federal-preemption": ("jgQbvWYr9TtkFqhCZ", True),
+    "fine-tuning": ("JTvEYFuEsZLbXEtJw", True),
+    "frontier-act": ("yxdKemnjatahLW9LL", False),
+    "frontier-model": ("excyr8R2vHzJLHuoD", True),
+    "illinois-sb-315": ("fjuGdbtuRpQ5uXLLg", False),
+    "inference": ("84xyy7WnbosbKXEfW", True),
     "legislation-and-policy": ("hMYXPiEwvmzTvhsdt", False),
+    "model-weights": ("nqWhFqs62EJ589Nqf", True),
     "open-models": ("DAfanJnFHqf35yuZF", False),
     "open-source-ai": ("pCDFfkaA7NyqGMDJk", False),
     "open-weights": ("AgrtqfnQoQvTrJ6N3", False),
+    "regulatory-capture": ("DyQezWnpHmSH6be97", True),
     "safety-and-security": ("RRx2A9rsgjFGxqPAP", False),
+    "third-party-audit": ("pDfpsL5dzFSkvvMaZ", False),
     "what-s-a-wikitag": ("m5TrNbobxyuKLBZy9", True),
 }
 NAVIGATION = "\n### Navigation\n"

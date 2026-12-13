@@ -43,8 +43,10 @@ Local votes and later local scores belong to the target.
 The writer updates only previously inserted fields recorded in its ownership
 ledger. An occupied ID or slug or a locally changed managed field aborts the
 transaction. The manifest records missing bodies, truncated comment listings,
-tag relationships that require source metadata, and prior IDs absent from the
-current snapshot. Absence from a bounded listing is not proof of deletion.
+tag relationships reported by the article metadata, and prior IDs absent from
+the current snapshot. Imported articles link to verified local wiki/tag pages
+under “Source tags”. These links cover tags named by the public article metadata
+and do not add native tag relationships, alter tag relevance, or cast votes. Absence from a bounded listing is not proof of deletion.
 No source removals are applied. The importer does not sync votes, reactions,
 accounts, comments without public bodies, or wiki discussion threads. It
 does not recreate rich interactive widgets from Markdown. Raw HTML is escaped.

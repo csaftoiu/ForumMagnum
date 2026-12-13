@@ -1,8 +1,10 @@
 import os
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import psycopg
+
+from datetime import datetime, timezone
 
 from source import ORIGIN, article, comments, inventory, render, tag
 from sync import import_rows, require_import_target
@@ -99,6 +101,26 @@ class SourceTest(unittest.TestCase):
             "\nPosts Tagged Community\n----------------------\n\nOther content.\n"
         )
         self.assertEqual(tag(text, "community", TAG, False)["body"], "Public description.")
+
+    def test_imported_article_renders_verified_source_tag_links(self):
+        post, _, wiki, _, _ = snapshot()
+        post["tags"] = [wiki["slug"], "unknown", wiki["slug"]]
+        wiki["title"] = "Wiki & topic"
+        cursor = Mock()
+        cursor.fetchone.return_value = (datetime(2026, 12, 10, tzinfo=timezone.utc),)
+        with patch("sync.persist", return_value="unchanged") as persist:
+            import_rows(cursor, [post], [], [wiki], compare=True)
+        revisions = [
+            call.args[2] for call in persist.call_args_list
+            if call.args[1] == "Revisions" and call.args[2]["documentId"] == POST
+        ]
+        self.assertEqual(len(revisions), 1)
+        self.assertIn(
+            '<p>Source tags: <a href="/w/sync-wiki-test">Wiki &amp; topic</a></p>',
+            revisions[0]["html"],
+        )
+        self.assertNotIn("/w/unknown", revisions[0]["html"])
+        self.assertEqual(revisions[0]["html"].count("/w/sync-wiki-test"), 1)
 
     def test_rendered_html_and_links(self):
         html = render(
