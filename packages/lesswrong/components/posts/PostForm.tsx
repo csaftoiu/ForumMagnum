@@ -525,7 +525,7 @@ const PostForm = ({
     },
     onSubmitMeta: ON_SUBMIT_META,
     onSubmit: async ({ formApi, meta }) => {
-      await awaitPendingSaves();
+      await Promise.all([awaitPendingSaves(), awaitPendingDraftSave()]);
 
       await Promise.all([
         onSubmitCallback.current?.(),
@@ -558,6 +558,9 @@ const PostForm = ({
             throw new Error('Failed to update post');
           }
           result = data.updatePost.data;
+          if (updatedFields.contents) {
+            markDraftContentsSaved(updatedFields.contents.originalContents);
+          }
           if (data.updatePost.crosspostUpdateWarning) {
             flash({ messageString: data.updatePost.crosspostUpdateWarning, type: "error" });
           }
@@ -583,7 +586,9 @@ const PostForm = ({
   // Disable auto-save for collaborators who can't edit metadata — their content
   // changes go through the collaborative editing protocol, not the form mutation.
   const { isSaving, awaitPendingSaves } = useAutoSavePostFields(form, canEditMetadata ? initialData?._id : undefined, mutate);
-  useAutoSaveDraftContents(form, canEditMetadata ? initialData?._id : undefined, mutate);
+  const { awaitPendingDraftSave, markDraftContentsSaved } = useAutoSaveDraftContents(
+    form, canEditMetadata && canEdit && initialData?.draft ? initialData._id : undefined, mutate
+  );
 
   useEffect(() => {
     if (sidebarPanel) {
