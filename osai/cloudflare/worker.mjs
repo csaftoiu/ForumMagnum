@@ -7,6 +7,7 @@ import {
 } from "../../packages/lesswrong/lib/auth/osaiForumSession.ts";
 
 const slots = [0, 1, 2];
+const primaryContainerName = "forum-0";
 const targetConcurrency = 4;
 const containerEnvNames = [
   "PG_URL",
@@ -44,6 +45,16 @@ export class ForumContainer extends Container {
     PG_MAX_CONNECTIONS: this.env.FORUM_DB_MODE === "managed" ? "3" : "5",
   };
   starting;
+
+  async onActivityExpired() {
+    // Use the namespace's existing identity so a request cannot select a warm instance.
+    if (this.env.OSAI_GUEST_ONLY !== "true" && this.ctx.container.running &&
+        this.ctx.id.equals(this.env.FORUM_CONTAINERS.idFromName(primaryContainerName))) {
+      this.renewActivityTimeout();
+      return;
+    }
+    await super.onActivityExpired();
+  }
 
   async startApp() {
     await this.startAndWaitForPorts(this.defaultPort, {
@@ -129,7 +140,7 @@ export class ForumRouter extends DurableObject {
     };
 
     try {
-      const container = getContainer(this.env.FORUM_CONTAINERS, `forum-${slot}`);
+      const container = getContainer(this.env.FORUM_CONTAINERS, slot === 0 ? primaryContainerName : `forum-${slot}`);
       const result = await container.fetch(request);
       if (result.status >= 500) {
         await result.body?.cancel();
