@@ -15,6 +15,8 @@ import { useCurrentUser } from '../common/withUser';
 import { userCanDo } from '@/lib/vulcan-users/permissions';
 import dynamic from 'next/dynamic';
 import { HideNavigationSidebarContext } from './HideNavigationSidebarContextProvider';
+import OsaiHomeRail from '../osai/OsaiHomeRail';
+import { useOsaiHomeRail } from '../osai/useOsaiHomeRail';
 import { breakpoints } from '@/lib/breakpoints';
 
 const SunshineSidebar = dynamic(() => import("../sunshineDashboard/SunshineSidebar"), { ssr: false });
@@ -78,6 +80,26 @@ export const RouteRootClient = ({fullscreen, children}: {
   const hideNavigationSidebar = !!use(HideNavigationSidebarContext)?.hideNavigationSidebar;
 
   const isFullscreen = isFullscreenRoute(pathname);
+  const osaiHomeRail = useOsaiHomeRail();
+  const routeContent = <ErrorBoundary>
+    <SuspenseWrapper name="Route" fallback={<DelayedLoading/>}>
+      {children}
+    </SuspenseWrapper>
+  </ErrorBoundary>;
+
+  const moderationSidebar = renderSunshineSidebar && <div className={classes.rightSidebar}>
+    <DeferRender ssr={false}>
+      <SuspenseWrapper name="SunshineSidebar">
+        <SunshineSidebar />
+      </SuspenseWrapper>
+    </DeferRender>
+  </div>;
+
+  if (osaiHomeRail) {
+    return <PopperPortalProvider>
+      <OsaiHomeRail sidebarHidden={hideNavigationSidebar} moderationSidebar={moderationSidebar}>{routeContent}</OsaiHomeRail>
+    </PopperPortalProvider>;
+  }
 
   return <PopperPortalProvider>
     <div className={classNames(classes.main, {[classes.mainFullscreen]: isFullscreen})}>
@@ -96,24 +118,12 @@ export const RouteRootClient = ({fullscreen, children}: {
           </DeferRender>
         </SuspenseWrapper>
       }
-      rightSidebar={
-        renderSunshineSidebar && <div className={classes.rightSidebar}>
-          <DeferRender ssr={false}>
-            <SuspenseWrapper name="SunshineSidebar">
-              <SunshineSidebar/>
-            </SuspenseWrapper>
-          </DeferRender>
-        </div>
-      }
+      rightSidebar={moderationSidebar}
     >
       <div className={classNames(classes.centralColumn, {
         [classes.fullscreen]: fullscreen,
       })}>
-        <ErrorBoundary>
-          <SuspenseWrapper name="Route" fallback={<DelayedLoading/>}>
-            {children}
-          </SuspenseWrapper>
-        </ErrorBoundary>
+        {routeContent}
       </div>
     </LeftAndRightSidebarsWrapper>
   </div>

@@ -42,6 +42,8 @@ import { IsReturningVisitorContext } from '@/components/layout/IsReturningVisito
 import ErrorBoundary from './ErrorBoundary';
 import UltraFeedErrorFallback from '../ultraFeed/UltraFeedErrorFallback';
 import ForumIcon from './ForumIcon';
+import { useOsaiHomeRail } from '../osai/useOsaiHomeRail';
+import osaiStyles from '../osai/osaiHomeRail.module.css';
 import LWTooltip from './LWTooltip';
 import PostsListDebugSettings from '../posts/PostsListDebugSettings';
 import { PostsListDebugContext, getVisitorScenarioActivityFactor, type VisitorScenario } from '../posts/postsListDebugContext';
@@ -386,7 +388,8 @@ const FrontpageSettingsButton = ({
 }) => {
   const classes = useStyles(styles);
   const { captureEvent } = useTracking();
-  const icon = <ForumIcon icon="Settings" className={classes.controlIcon} />;
+  const osaiHomeRail = useOsaiHomeRail();
+  const icon = <ForumIcon icon={osaiHomeRail ? "FilterBars" : "Settings"} className={classes.controlIcon} />;
 
   return <>
     <PostsListControlButton platform="desktop" tooltip={settingsButtonTooltip} onClick={changeShowTagFilterSettingsDesktop}>
@@ -446,6 +449,7 @@ const LWHomePosts = ({ children, }: {
 
   const currentUser = useCurrentUser();
   const { query } = useLocation();
+  const osaiHomeRail = useOsaiHomeRail();
   const now = useCurrentTime();
   const hasContinueReading = useHasContinueReadingTab(currentUser);
 
@@ -618,8 +622,8 @@ const LWHomePosts = ({ children, }: {
       observerProps={{threshold:[0, 0.5, 1]}}
     >
     <AnalyticsContext pageSectionContext="postsFeed">
-      <SingleColumnSection>
-        <div className={classes.settingsVisibilityControls}>
+      <SingleColumnSection className={osaiHomeRail ? osaiStyles.sheet : undefined}>
+        <div className={classNames(classes.settingsVisibilityControls, osaiHomeRail && osaiStyles.sheetHeader)}>
           <div className={classes.tabPicker}>
             <TabPicker 
               sortedTabs={enabledTabs} 

@@ -37,8 +37,9 @@ interface PostActionsComponentProps {
   postMetaInfo?: FeedPostMetaInfo;
 }
 
-const PostActionsButton = ({post, vertical, popperGap, autoPlace, flip, includeBookmark=true, onSeeLess, isSeeLessMode, className, iconClassName, ActionsComponent, postMetaInfo}: {
+const PostActionsButton = ({post, buttonLabel, vertical, popperGap, autoPlace, flip, includeBookmark=true, onSeeLess, isSeeLessMode, className, iconClassName, ActionsComponent, postMetaInfo}: {
   post: PostsList|SunshinePostsList,
+  buttonLabel?: string,
   vertical?: boolean,
   popperGap?: number,
   autoPlace?: boolean,
@@ -84,7 +85,11 @@ const PostActionsButton = ({post, vertical, popperGap, autoPlace, flip, includeB
   const MenuComponent = ActionsComponent ?? PostActions;
   return <div className={classNames(classes.root, className)}>
     <div ref={anchorEl}>
-      <Icon className={classNames(classes.icon, iconClassName)} onClick={(ev: React.MouseEvent) => handleSetOpen(!isOpen)}/>
+      {buttonLabel
+        ? <button type="button" aria-label={buttonLabel} aria-expanded={isOpen} onClick={() => handleSetOpen(!isOpen)}>
+            <Icon className={classNames(classes.icon, iconClassName)} />
+          </button>
+        : <Icon className={classNames(classes.icon, iconClassName)} onClick={() => handleSetOpen(!isOpen)} />}
     </div>
     <PopperCard
       open={isOpen}

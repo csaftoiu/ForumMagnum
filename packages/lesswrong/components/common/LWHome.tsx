@@ -16,6 +16,7 @@ import SingleColumnSection from "./SingleColumnSection";
 import QuickTakesSection from "../quickTakes/QuickTakesSection";
 import HomeIntro from '../osai/HomeIntro';
 import HomeSidebar from '../osai/HomeSidebar';
+import { useOsaiHomeRail } from '../osai/useOsaiHomeRail';
 import LWHomePosts from "./LWHomePosts";
 import UltraFeed from "../ultraFeed/UltraFeed";
 import { StructuredData } from './StructuredData';
@@ -80,6 +81,7 @@ const LWHome = ({ spotlight }: {
 }) => {
   const { forumType } = useForumType();
   const classes = useStyles(styles);
+  const osaiHomeRail = useOsaiHomeRail();
   const petrovDayRitualActive = useIsPetrovDayRitualActive();
 
   return (
@@ -89,7 +91,7 @@ const LWHome = ({ spotlight }: {
       <AnalyticsContext pageContext="homePage">
         <StructuredData generate={() => getStructuredData(forumType)}/>
         <UpdateLastVisitCookie />
-        <HomeSidebar />
+        {!osaiHomeRail && <HomeSidebar />}
         <HomeIntro />
         {/* OSAI Defense: no LessWrong annual-review widget on the front page. */}
         {!petrovDayRitualActive && <SingleColumnSection>

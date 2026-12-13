@@ -19,6 +19,9 @@ import NavigationDrawer from "@/components/common/TabNavigationMenu/NavigationDr
 import { KarmaChangeNotifier } from "../users/karmaChanges/KarmaChangeNotifier";
 import { OsaiHeaderBrand, OsaiHeaderGuestControls } from "../osai/OsaiHeader";
 import { OsaiSharedAuthContext } from "./OsaiSharedAuth";
+import { OSAI_RAIL_MIN_WIDTH, useOsaiHomeRail } from '../osai/useOsaiHomeRail';
+import railStyles from '../osai/osaiHomeRail.module.css';
+import { useIsAboveScreenWidth } from '../hooks/useScreenWidth';
 import { siteThemeSetting } from "@/lib/instanceSettings";
 import ForumIcon from "@/components/common/ForumIcon";
 import { isHomeRoute } from '@/lib/routeChecks';
@@ -328,6 +331,8 @@ const Header = ({
   const getCurrentUser = useGetCurrentUser();
   const currentUserId = useCurrentUserId();
   const isLoggedIn = !!currentUserId;
+  const osaiHomeRail = useOsaiHomeRail();
+  const railFits = useIsAboveScreenWidth(OSAI_RAIL_MIN_WIDTH);
   const isHydrated = useHeaderHydrated();
   const sidebars = useContext(SidebarsContext);
   const toc = isHydrated ? sidebars?.toc : null;
@@ -449,7 +454,7 @@ const Header = ({
     open={navigationOpen}
     handleClose={closeNavigation}
     toc={toc?.sectionData ?? null}
-    sidebarToggle={standaloneNavigationPresent ? {
+    sidebarToggle={standaloneNavigationPresent && (!osaiHomeRail || railFits) ? {
       hidden: hideNavigationSidebar,
       toggle: toggleStandaloneNavigation,
     } : undefined}
@@ -478,7 +483,7 @@ const Header = ({
         <Headroom
           disableInlineStyles
           downTolerance={1} upTolerance={1}
-          height={showFundraiserBanner ? getHeaderHeight() + FUNDRAISER_BANNER_HEIGHT : getHeaderHeight()}
+          height={osaiHomeRail ? 60 : showFundraiserBanner ? getHeaderHeight() + FUNDRAISER_BANNER_HEIGHT : getHeaderHeight()}
           className={classNames(classes.headroom, {
             [classes.headroomPinnedOpen]: searchOpen,
             [classes.reserveSpaceForLlmChatSidebar]: llmChatSidebarOpen && !unFixed,
@@ -489,11 +494,13 @@ const Header = ({
         >
           {showFundraiserBanner && <FundraiserBanner />}
           <header
+            data-osai-home-rail={osaiHomeRail || undefined}
             data-osai-auth-origin={sharedAuth?.authOrigin}
             data-osai-member={isLoggedIn ? "" : undefined}
             data-osai-theme={siteThemeSetting.get(forumType) === "osai" ? "" : undefined}
             className={classNames(
               classes.appBar,
+              osaiHomeRail && railStyles.masthead,
               useContrastText && classes.appBarDarkBackground,
               !isGrayBackground && classes.blackBackgroundAppBar,
             )}
@@ -502,7 +509,7 @@ const Header = ({
             <div className={classes.toolbar}>
               {navigationMenuButton}
 
-              <OsaiHeaderBrand />
+              <OsaiHeaderBrand showMainSite={osaiHomeRail} />
               {rightHeaderItemsNode}
             </div>
           </header>

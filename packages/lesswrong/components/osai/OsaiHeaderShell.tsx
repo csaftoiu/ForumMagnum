@@ -5,7 +5,7 @@ import styles from "./osaiHeaderShell.module.css";
 export function OsaiHeaderWordmark() {
   return <span className={styles.wordmark}>
     <OsaiLogo size={32} />
-    <span><span className={styles.osai}>OSAI</span><span className={styles.defense}>Defense</span></span>
+    <span><span className={styles.osai}>OSAI</span><span className={styles.defense} data-osai-wordmark-defense>Defense</span></span>
   </span>;
 }
 

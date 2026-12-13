@@ -5,6 +5,9 @@ import { InteractionWrapper, useClickableCell } from '@/components/common/useCli
 import { useRecordPostView } from '@/components/hooks/useRecordPostView';
 import { defineStyles, useStyles } from '@/components/hooks/useStyles';
 import FormatDate from '@/components/common/FormatDate';
+import ForumIcon from '@/components/common/ForumIcon';
+import { useOsaiHomeRail } from './useOsaiHomeRail';
+import railStyles from './osaiHomeRail.module.css';
 import PostActionsButton from '@/components/dropdowns/posts/PostActionsButton';
 import PostsUserAndCoauthors from '@/components/posts/PostsUserAndCoauthors';
 import { breakpoints } from '@/lib/breakpoints';
@@ -132,8 +135,13 @@ const PostCard = ({ post, pinned }: { post: PostsListWithVotes, pinned: boolean 
   const authorName = post.hideAuthor ? null : post.user?.displayName;
   const tag = post.tags[0];
   const replyCount = postGetCommentCount(post, forumType);
+  const points = postGetKarma(post, forumType);
+  const osaiHomeRail = useOsaiHomeRail();
 
-  return <article className={classes.root} onClick={onClick}>
+  return <article className={classNames(classes.root, osaiHomeRail && railStyles.post)} onClick={onClick}>
+    {osaiHomeRail && <div className={railStyles.score}>
+      <strong>{points}</strong><span>{points === 1 ? 'point' : 'points'}</span>
+    </div>}
     {(pinned || tag) && <div className={classes.labels}>
       {pinned && <span>Pinned</span>}
       {tag && <Link to={tagGetUrl(tag)}>{tag.name}</Link>}
@@ -146,13 +154,14 @@ const PostCard = ({ post, pinned }: { post: PostsListWithVotes, pinned: boolean 
       {authorName && <span className={classes.avatar} aria-hidden="true">{[...authorName][0]}</span>}
       <span className={classes.author}><PostsUserAndCoauthors post={post} abbreviateIfLong /></span>
       <span className={classes.nowrap}><FormatDate date={post.postedAt} /></span>
-      <span className={classNames(classes.nowrap, classes.points)}>
-        {pluralize(postGetKarma(post, forumType), 'point', 'points')}
-      </span>
+      {!osaiHomeRail && <span className={classNames(classes.nowrap, classes.points)}>
+        {pluralize(points, 'point', 'points')}
+      </span>}
       <Link to={postGetCommentsUrl(post)} className={classes.replies}>
+        {osaiHomeRail && <ForumIcon icon="Comment" className={railStyles.replyIcon} />}
         {replyCount ? pluralize(replyCount, 'reply', 'replies') : 'Reply'}
       </Link>
-      <InteractionWrapper><PostActionsButton post={post} autoPlace /></InteractionWrapper>
+      <InteractionWrapper><PostActionsButton post={post} autoPlace buttonLabel={osaiHomeRail ? `Post actions for ${post.title}` : undefined} /></InteractionWrapper>
     </div>
   </article>;
 };

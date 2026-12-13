@@ -86,7 +86,7 @@ const styles = defineStyles('OsaiHeader', (theme: ThemeType) => ({
 }));
 
 /** Logo and links for the left of the header. */
-export const OsaiHeaderBrand = () => {
+export const OsaiHeaderBrand = ({ showMainSite = false }: { showMainSite?: boolean }) => {
   const classes = useStyles(styles);
   const { forumType } = useForumType();
   const mainSiteUrl = mainSiteUrlSetting.get(forumType);
@@ -99,6 +99,7 @@ export const OsaiHeaderBrand = () => {
       <Link to="/" className={classes.link}>Forum</Link>
       <Link to={getAllTagsPath()} className={classes.link}>Wiki</Link>
       {mainSiteUrl && <a href={`${mainSiteUrl}/policy-tracker/`} className={classes.link}>Policy tracker</a>}
+      {mainSiteUrl && showMainSite && <a href={mainSiteUrl} className={classes.link}>Main site</a>}
     </nav>
   </div>;
 };
