@@ -58,6 +58,7 @@ const styles = defineStyles("LWBackgroundImage", (theme: ThemeType) => ({
     position: 'absolute',
     top: 0,
     right: 0,
+    pointerEvents: 'none',
     height: "100vh",
     width: '57vw',
     [breakpoints.down('sm')]: {
@@ -109,6 +110,7 @@ const styles = defineStyles("LWBackgroundImage", (theme: ThemeType) => ({
   },
   votingResultsLink: {
     position: 'absolute',
+    pointerEvents: 'auto',
     zIndex: theme.zIndexes.reviewVotingCanvas,
     top: 715,
     right: 250,
