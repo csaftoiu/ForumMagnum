@@ -1,3 +1,5 @@
+import { getPostBottomVoteComponent } from "@/components/votes/PostsVote";
+import type { VotingSystemName } from "@/lib/voting/votingSystemNames";
 import { useForumType } from '@/components/hooks/useForumType';
 import React, { useEffect, useState, useMemo, useCallback, Suspense } from 'react';
 import { registerComponent } from '../../../lib/vulcan-lib/components';
@@ -89,6 +91,19 @@ export const styles = defineStyles("PostsPage", (theme: ThemeType) => ({
     [breakpoints.down('sm')]: {
       marginBottom: 20,
     }
+  },
+  frontispieceHeader: {
+    margin: `-${theme.spacing.mainLayoutPaddingTop}px auto 23px`,
+    maxWidth: 810,
+    padding: '0 20px',
+    [breakpoints.down('sm')]: { margin: '-10px auto 23px', padding: '0 12px' },
+  },
+  frontispieceProse: {
+    [breakpoints.down('xs')]: {
+      // RouteRootClient provides 8px per side; the post grid reserves 10px on the right.
+      marginLeft: 12,
+      marginRight: 2,
+    },
   },
   titleWithMarket: {
     [breakpoints.down('sm')]: {
@@ -591,14 +606,19 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
     </ImageProvider>
   </div>
 
+  const frontispiece = osaiPostFooter && !preview && !embedded && !linkedCommentId && !permalinkedCommentId
+    && !showSplashPageHeader && !post.shortform && !post.isEvent && !post.question && !post.debate && !post.draft
+    && !post.group && !post.eventImageId && !post.sequence && !marketInfo
+    && !getPostBottomVoteComponent((post.votingSystem || "default") as VotingSystemName);
+
   const header = <>
     {fullPost && !linkedCommentId && <>
       <StructuredData generate={() => getStructuredData({post: fullPost, description, commentTree, answersTree, forumType})}/>
     </>}
     {/* Header/Title */}
     <AnalyticsContext pageSectionContext="postHeader">
-      <div className={classNames(classes.title, {[classes.titleWithMarket] : highlightMarket(marketInfo, forumType)})}>
-        <div className={classes.centralColumn}>
+      <div className={classNames(frontispiece ? classes.frontispieceHeader : classes.title, {[classes.titleWithMarket] : highlightMarket(marketInfo, forumType)})}>
+        <div className={frontispiece ? undefined : classes.centralColumn}>
           {permalinkedCommentId && <CommentPermalink documentId={permalinkedCommentId} post={postPreload ?? fullPost} silentLoading={silentLoadingPermalink} />}
           {post.eventImageId && <div className={classNames(classes.headerImageContainer, {[classes.headerImageContainerWithComment]: permalinkedCommentId})}>
             <CloudinaryImage2
@@ -626,6 +646,7 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
             />}
             annualReviewMarketInfo={marketInfo}
             showSplashPageHeader={showSplashPageHeader}
+            frontispiece={frontispiece}
           />
           {(post._id === 'eKGdCNdKjvTBG9i6y') &&
             <FundraisingThermometer onPost />}
@@ -663,12 +684,12 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
       classes.postBody,
       !showEmbeddedPlayer && classes.audioPlayerHidden
     )}>
-      {header}
+      {!frontispiece && header}
       {/* Body */}
       {fullPost && post.isEvent && fullPost.activateRSVPs &&  <RSVPs post={fullPost} />}
       {!post.debate && <ContentStyles
         contentType="post"
-        className={classNames(classes.postContent, "instapaper_body", osaiPostFooter && classes.osaiSourceNotes)}
+        className={classNames(classes.postContent, frontispiece && classes.frontispieceProse, "instapaper_body", osaiPostFooter && classes.osaiSourceNotes)}
       >
         <PostBodyPrefix post={post} query={query}/>
         <AnalyticsContext pageSectionContext="postBody">
@@ -734,7 +755,7 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
       {reviewIsActive() && postEligibleForReview(post) && getReviewPhase() !== "RESULTS" && <div className={classes.reviewVoting}>
         <PostPageReviewButton post={post} />
       </div>}
-      <PostsPagePostFooter post={post} sequenceId={sequenceId} />
+      <PostsPagePostFooter post={post} sequenceId={sequenceId} voteInHeader={frontispiece} />
     </Suspense>
   </div>
 
@@ -788,6 +809,7 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
     <ImageProvider>
     <SideItemVisibilityContextProvider post={fullPost}>
     {splashHeaderImage}
+    {frontispiece && header}
     <MultiToCLayout
       segments={[
         {
