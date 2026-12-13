@@ -122,7 +122,10 @@ Run the bounded read-only burst during a quiet period.
 node probe.mjs "$PUBLIC_ORIGIN"
 ```
 
-Each replica is provisioned with 1 vCPU, 2048 MiB of memory, and 4000 MB of disk.
+Each replica is provisioned with 1 vCPU, 3072 MiB of memory, and 4000 MB of disk.
+The [legacy custom instance type minimum](https://developers.cloudflare.com/changelog/post/2026-09-29-remove-disk-to-memory-ratio/)
+is 3 GiB of memory per vCPU. Three replicas provision 3 vCPU, 9216 MiB of
+memory, and 12000 MB of disk in total.
 The probe checks routing via `X-Forum-Replica`. Four concurrent dynamic requests
 fill a slot before routing opens another. Requests in excess of that target use
 the least busy slot after all three slots fill. Next.js static assets use the
