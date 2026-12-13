@@ -39,9 +39,9 @@ const styles = defineStyles("PostsVoteDefault", (theme: ThemeType) => ({
       fontSize: 56,
       '&:hover': { background: 'light-dark(#e6edff, #243857)' },
       '&:focus-visible': { outline: '2px solid #1749cc', outlineOffset: 2 },
+      '& svg:first-child': { opacity: 1 },
       '&[aria-pressed=false] svg:first-child': {
         fill: 'light-dark(#1749cc, #8fb0ff)',
-        opacity: 1,
       },
     },
   },
