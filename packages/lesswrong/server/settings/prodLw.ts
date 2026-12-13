@@ -24,6 +24,7 @@ export const prodLw = {
   },
   aboutPostId: "FoCwmT5yWmnqGMjfh",
   faqPostId: "meMHPPb5yG85LZ5Rx",
+  contactPostId: null,
   mainSiteUrl,
   homeIntro: {
     title: "Join the debate over open models",

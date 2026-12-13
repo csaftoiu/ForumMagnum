@@ -5,5 +5,7 @@ import { renderPostMarkdownByIdOrSlug } from "../post/postMarkdownUtils";
 
 export async function GET(req: NextRequest) {
   const forumType = getForumTypeForRequest(req);
-  return await renderPostMarkdownByIdOrSlug(req, contactPostIdSetting.get(forumType));
+  const postId = contactPostIdSetting.get(forumType);
+  if (!postId) return new Response(null, { status: 404 });
+  return await renderPostMarkdownByIdOrSlug(req, postId);
 }

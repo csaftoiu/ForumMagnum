@@ -1,8 +1,11 @@
 import { getForumTypeForPage } from "@/server/utils/pageUtil";
 import React from "react";
+import { notFound } from "next/navigation";
 import PostsSingleRoute from '@/components/posts/PostsSingleRoute';
 import RouteRoot from "@/components/layout/RouteRoot";
-import { contactPostIdSetting } from "@/lib/instanceSettings";
+import { contactPostIdSetting, siteThemeSetting } from "@/lib/instanceSettings";
+import MirrorInfoPage from "@/components/osai/MirrorInfoPage";
+import { noIndexMetadata } from "@/server/pageMetadata/sharedMetadata";
 import { assertRouteAttributes } from "@/lib/routeChecks/assertRouteAttributes";
 
 assertRouteAttributes("/contact", {
@@ -13,9 +16,21 @@ assertRouteAttributes("/contact", {
   hasMarkdownVersion: true,
 });
 
+export async function generateMetadata() {
+  const forumType = await getForumTypeForPage();
+  return siteThemeSetting.get(forumType) === "osai" && !contactPostIdSetting.get(forumType)
+    ? noIndexMetadata
+    : {};
+}
+
 export default async function Page() {
   const forumType = await getForumTypeForPage();
+  const postId = contactPostIdSetting.get(forumType);
+  if (!postId) {
+    if (siteThemeSetting.get(forumType) === "osai") return <MirrorInfoPage page="contact" />;
+    notFound();
+  }
   return <RouteRoot delayedStatusCode>
-    <PostsSingleRoute _id={contactPostIdSetting.get(forumType)} />
+    <PostsSingleRoute _id={postId} />
   </RouteRoot>;
 }

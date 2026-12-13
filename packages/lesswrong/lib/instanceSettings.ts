@@ -235,7 +235,7 @@ export const forumShortTitleSetting = new PublicInstanceSetting<string>('forumSe
 export const allowTypeIIIPlayerSetting = new PublicInstanceSetting<boolean>('allowTypeIIIPlayer', false, "optional");
 
 export const faqPostIdSetting = new PublicInstanceSetting<string>('faqPostId', '2rWKkWuPrgTMpLRbp', "warning"); // Post ID for the /faq route
-export const contactPostIdSetting = new PublicInstanceSetting<string>('contactPostId', "ehcYkvyz7dh9L7Wt8", "warning");
+export const contactPostIdSetting = new PublicInstanceSetting<string | null>('contactPostId', "ehcYkvyz7dh9L7Wt8", "warning");
 // Posts for /terms and /privacy (app/terms, app/privacy). Null: those routes 404.
 export const termsPostIdSetting = new PublicInstanceSetting<string | null>('termsPostId', null, "optional");
 export const privacyPostIdSetting = new PublicInstanceSetting<string | null>('privacyPostId', null, "optional");
