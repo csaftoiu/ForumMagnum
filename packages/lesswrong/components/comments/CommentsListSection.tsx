@@ -13,6 +13,7 @@ import CommentsNewForm, { CommentsNewFormProps } from './CommentsNewForm';
 import { Link } from '../../lib/reactRouterWrapper';
 import { userIsAdmin } from '../../lib/vulcan-users/permissions';
 
+import ForumIcon from "../common/ForumIcon";
 import CommentsViews from "./CommentsViews";
 import Loading from "../vulcan-core/Loading";
 import CalendarDate from "../common/CalendarDate";
@@ -90,6 +91,29 @@ const styles = defineStyles("CommentsListSection", (theme: ThemeType) => ({
       marginBottom: 8,
     },
     '& .form-component-EditorFormComponent': { marginBlock: 8 },
+    '& .CommentSubmit-submitWrapper': {
+      flexShrink: 0,
+      borderRadius: 8,
+      background: '#1749cc',
+      '& button': {
+        margin: 0,
+        minHeight: 44,
+        fontWeight: 700,
+        textTransform: 'none',
+        color: '#fff',
+        '&:hover': { background: '#123ca7', opacity: 1 },
+        '&:focus-visible': { outline: '2px solid #8fb0ff', outlineOffset: -3 },
+      },
+      '& #new-comment-submit': {
+        paddingInline: 12,
+        '&:disabled': {
+          color: '#c4cfe3',
+          opacity: 1,
+        },
+      },
+      '& .CommentsSubmitDropdown-buttonWrapper': { borderLeft: '1px solid #ffffff55' },
+      '& .CommentsSubmitDropdown-button': { minWidth: 40 },
+    },
   },
   osaiHeading: {
     margin: '-1px -1px 0',
@@ -97,6 +121,8 @@ const styles = defineStyles("CommentsListSection", (theme: ThemeType) => ({
     padding: '0 14px',
     display: 'flex',
     alignItems: 'center',
+    gap: 9,
+    '& svg': { width: 18, height: 18, color: '#9db8ff' },
     borderRadius: '11px 11px 0 0',
     background: '#0a1730',
     color: '#fff',
@@ -195,7 +221,7 @@ const CommentsListSection = ({
           id="posts-thread-new-comment"
           className={classNames(classes.newComment, osaiPostFooter && classes.osaiComposer)}
         >
-          {osaiPostFooter ? <h2 className={classes.osaiHeading}>New Comment</h2> : <div className={classes.newCommentLabel}>New Comment</div>}
+          {osaiPostFooter ? <h2 className={classes.osaiHeading}><ForumIcon icon="Pencil" aria-hidden="true" />New Comment</h2> : <div className={classes.newCommentLabel}>New Comment</div>}
           {post?.isEvent && !!post.rsvps?.length && (
             <div className={classes.newCommentSublabel}>
               Everyone who RSVP'd to this event will be notified.

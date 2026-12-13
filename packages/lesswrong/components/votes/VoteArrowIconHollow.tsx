@@ -74,6 +74,7 @@ const VoteArrowIconHollow = ({
         !enabled && classes.disabled,
       )}
       type="button"
+      aria-pressed={state.vote !== "neutral"}
       aria-label={orientation === "down" || orientation === "left" ? "Downvote" : "Upvote"}
       {...(enabled ? eventHandlers : {})}
     >

@@ -109,7 +109,7 @@ export const styles = defineStyles("PostsPage", (theme: ThemeType) => ({
     },
   },
   osaiSourceNotes: {
-    '& p:nth-last-child(-n+2):has(> a:first-child[href^="https://forum.osaidefense.org/posts/"]), & p:has(> a:first-child[href^="https://forum.osaidefense.org/posts/"]) + p:last-child': {
+    '& #postContent p:nth-last-child(-n+2):has(a[href^="https://forum.osaidefense.org/posts/"]), & #postContent p:nth-last-child(2):has(a[href^="https://forum.osaidefense.org/posts/"]) + p:last-child:has(a[href^="https://forum.osaidefense.org/w/"])': {
       margin: '6px 0',
       font: `500 13px/1.5 ${theme.palette.fonts.sansSerifStack}`,
       overflowWrap: 'anywhere',
@@ -668,8 +668,7 @@ const PostsPage = ({fullPost, postPreload, sequenceIdFromUrl, refetch, embedded,
       {fullPost && post.isEvent && fullPost.activateRSVPs &&  <RSVPs post={fullPost} />}
       {!post.debate && <ContentStyles
         contentType="post"
-        className={classNames(classes.postContent, "instapaper_body", osaiPostFooter &&
-          "canonicalSource" in post && typeof post.canonicalSource === "string" && post.canonicalSource.startsWith("https://forum.osaidefense.org/posts/") && classes.osaiSourceNotes)}
+        className={classNames(classes.postContent, "instapaper_body", osaiPostFooter && classes.osaiSourceNotes)}
       >
         <PostBodyPrefix post={post} query={query}/>
         <AnalyticsContext pageSectionContext="postBody">
