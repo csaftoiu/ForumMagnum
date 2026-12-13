@@ -21,6 +21,18 @@ if [[ ! -s /app/public-origin || "$OSAI_FORUM_URL" != "$(< /app/public-origin)" 
   exit 1
 fi
 
+if [[ ${OSAI_SSO_V3:-} == true ]]; then
+  : "${OSAI_WWW_URL:?}" "${OSAI_CHAT_URL:?}" "${OSAI_ROCKET_URL:?}"
+  if [[ ! -s /app/public-site-origins ||
+      "$(printf '%s\n' "$OSAI_WWW_URL" "$OSAI_CHAT_URL" "$OSAI_ROCKET_URL")" != "$(</app/public-site-origins)" ]]; then
+    echo "Shared navigation origins do not match the v3 image" >&2
+    exit 1
+  fi
+elif [[ -s /app/public-site-origins ]]; then
+  echo "The image was built for v3 shared navigation" >&2
+  exit 1
+fi
+
 : "${PG_URL:?PG_URL is required}" "${PGUSER:?PGUSER is required}" "${PGPASSWORD:?PGPASSWORD is required}"
 node -e '
   try {

@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
 import { OsaiSharedAuthContext } from './OsaiSharedAuth';
+import { OsaiSiteStrip } from "./OsaiSiteStrip";
 import { defineStyles, useStyles } from '../hooks/useStyles';
 import { osaiLegacyNavigationSetting, siteUrlSetting } from '../../lib/instanceSettings';
 import { Link } from '../../lib/reactRouterWrapper';
@@ -54,61 +55,6 @@ const styles = defineStyles('OsaiSiteBrand', (theme: ThemeType) => ({
     fontStyle: 'italic',
     fontSize: '1.12em',
   },
-  bar: {
-    background: '#fbf8f1',
-    borderTop: '1px solid #e3dccb',
-    '@media print': { display: 'none' },
-  },
-  inner: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '1rem',
-    maxWidth: 1240,
-    boxSizing: 'border-box',
-    margin: '0 auto',
-    paddingInline: 'clamp(1.1rem, 0.6rem + 2.4vw, 2.5rem)',
-    fontFamily: '"Public Sans Variable", "Public Sans", system-ui, sans-serif',
-    fontSize: '0.875rem',
-    fontWeight: 600,
-  },
-  nav: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '1rem',
-    '@media (max-width: 560px)': {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(2, max-content)',
-      columnGap: '0.75rem',
-      rowGap: 0,
-    },
-  },
-  auth: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: '1rem',
-    '@media (max-width: 560px)': {
-      flexDirection: 'column',
-      alignItems: 'flex-start',
-      gap: 0,
-      '& a:last-child': { whiteSpace: 'normal' },
-    },
-  },
-  navLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    minHeight: 44,
-    color: '#0a1730',
-    borderRadius: 8,
-    textDecoration: 'none',
-    whiteSpace: 'nowrap',
-    '&:hover': { color: '#0a1730', textDecoration: 'underline', background: '#f4efe3' },
-    '&:focus-visible': { outline: '2px solid #1f5fff', outlineOffset: 2 },
-  },
-  current: {
-    color: '#1749cc',
-    fontWeight: 700,
-  },
 }));
 
 export const OsaiLogo = ({ showWord = true }: { showWord?: boolean }) => {
@@ -129,25 +75,17 @@ export const OsaiLogo = ({ showWord = true }: { showWord?: boolean }) => {
 }
 
 export const OsaiSiteNav = ({ isLoggedIn, returnTo }: { isLoggedIn: boolean; returnTo: string }) => {
-  const classes = useStyles(styles);
   const sites = getOsaiSites();
   const sharedAuth = useContext(OsaiSharedAuthContext);
-  return <div className={classes.bar} data-osai-auth-origin={sharedAuth?.authOrigin}>
-    <div className={classes.inner}>
-      <nav className={classes.nav} aria-label="OSAI Defense sites">
-        <a className={classes.navLink} href={sharedAuth?.websiteOrigin ?? sites.website}>Website</a>
-        <a className={`${classes.navLink} ${classes.current}`} href="/" aria-current="page">Forum &amp; Wiki</a>
-        <a className={classes.navLink} href={sharedAuth?.mattermostOrigin ?? sites.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
-        {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={sharedAuth?.rocketOrigin ?? sites.rocket}>Rocket.Chat</a>}
-      </nav>
-      <div className={classes.auth} data-osai-member={isLoggedIn || undefined}>
-        {isLoggedIn ? <>
-          <a className={classes.navLink} href={osaiAccountHref("account", undefined, sharedAuth)}>Account</a>
-          <a className={classes.navLink} {...osaiAccountLinkProps("signout", returnTo, sharedAuth)}>Sign out</a>
-        </> : <a data-testid="user-login-button" className={classes.navLink} {...osaiAccountLinkProps("signin", returnTo, sharedAuth)}>
-          Sign in
-        </a>}
-      </div>
-    </div>
-  </div>;
+  return <OsaiSiteStrip
+    website={sharedAuth?.websiteOrigin ?? sites.website}
+    mattermost={sharedAuth?.mattermostOrigin ?? sites.chat}
+    rocket={ROCKET_CHAT_LIVE ? sharedAuth?.rocketOrigin ?? sites.rocket : undefined}
+    authOrigin={sharedAuth?.authOrigin}
+    isMember={isLoggedIn}
+    account={isLoggedIn ? <>
+      <a href={osaiAccountHref("account", undefined, sharedAuth)}>Account</a>
+      <a {...osaiAccountLinkProps("signout", returnTo, sharedAuth)}>Sign out</a>
+    </> : <a data-testid="user-login-button" {...osaiAccountLinkProps("signin", returnTo, sharedAuth)}>Sign in</a>}
+  />;
 };

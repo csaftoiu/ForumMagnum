@@ -15,7 +15,16 @@ COPY . .
 RUN npm run research-supervisor-build
 RUN npm run generate
 ARG OSAI_FORUM_URL
+ARG OSAI_SSO_V3
+ARG OSAI_WWW_URL
+ARG OSAI_CHAT_URL
+ARG OSAI_ROCKET_URL
 RUN test -n "$OSAI_FORUM_URL" && \
+    touch /app/public-site-origins && \
+    if [ "$OSAI_SSO_V3" = true ]; then \
+      : "${OSAI_WWW_URL:?}" "${OSAI_CHAT_URL:?}" "${OSAI_ROCKET_URL:?}" && \
+      printf '%s\n' "$OSAI_WWW_URL" "$OSAI_CHAT_URL" "$OSAI_ROCKET_URL" > /app/public-site-origins; \
+    fi && \
     NEXT_STANDALONE=true NODE_OPTIONS=--max-old-space-size=12000 node_modules/.bin/next build && \
     printf '%s\n' "$OSAI_FORUM_URL" > /app/public-origin
 
@@ -32,7 +41,7 @@ ENV NODE_ENV=production \
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
-COPY --from=build /app/public-origin ./public-origin
+COPY --from=build /app/public-origin /app/public-site-origins ./
 COPY osai/cloudflare/start.sh osai/cloudflare/wait-for-db.cjs ./
 USER node
 EXPOSE 3000

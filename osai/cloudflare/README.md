@@ -116,10 +116,13 @@ a single transaction (`psql -X -1 -v ON_ERROR_STOP=1 -f`). It creates the grant 
 Forum app role access to that table. Fresh Forum database bootstrap includes it.
 
 Set `OSAI_SSO_V3=true` when generating the release configuration with
-`write-config.mjs`. The Worker passes the setting to the image. Keep the
-existing OAuth registration and binding names. For an isolated non-Worker
-test, pass the same flag into the Forum runtime and use only fixture origins
-and credentials. The ordinary configuration generator leaves v3 off.
+`write-config.mjs`, with explicit public HTTPS origins in `OSAI_WWW_URL`,
+`OSAI_CHAT_URL`, and `OSAI_ROCKET_URL`. The image builds the early site
+navigation using these origins and checks them against the runtime settings
+at startup. Keep the existing OAuth registration and binding names. For an
+isolated non-Worker test, pass the same public origins and flag as build
+arguments and runtime settings, and use only fixture credentials at runtime.
+The ordinary configuration generator leaves v3 off.
 
 Verify direct shared sign-in from a deep link, silent sign-in in another tab,
 and the provider sign-out for one browser. Confirm a second browser remains

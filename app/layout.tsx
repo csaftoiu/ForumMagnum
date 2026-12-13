@@ -5,6 +5,7 @@ import ClientAppGenerator from "@/components/layout/ClientAppGenerator";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { OsaiSharedAuth } from "@/components/layout/OsaiSharedAuth";
+import { OsaiSiteStrip } from "@/components/layout/OsaiSiteStrip";
 import { forumSessionDestination, FORUM_OSAI_DOCUMENT, SHARED_OSAI_HINT, sharedOsaiHint } from "@/lib/auth/osaiForumSession";
 import ClientIDAssigner from "@/components/analytics/ClientIDAssigner";
 import { TIMEZONE_COOKIE } from "@/lib/cookies/cookies";
@@ -50,7 +51,7 @@ export default async function RootLayout({
             becomes empty, and the only sign is that `next build` lists
             routes as ƒ (Dynamic) that it used to list as ◐ (Partial
             Prerender). */}
-        <Suspense>
+        <Suspense fallback={<ForumSiteStripFallback />}>
           <ClientAppGeneratorWithRequestId>
             {children}
           </ClientAppGeneratorWithRequestId>
@@ -58,6 +59,14 @@ export default async function RootLayout({
       </BodyWithBackgroundColor>
     </html>
   );
+}
+
+function ForumSiteStripFallback() {
+  // The image builder supplies these same public origins to the static shell.
+  // Account state stays empty until the request-specific app is ready.
+  const { OSAI_SSO_V3, OSAI_WWW_URL, OSAI_CHAT_URL, OSAI_ROCKET_URL } = process.env;
+  if (OSAI_SSO_V3 !== "true" || !OSAI_WWW_URL || !OSAI_CHAT_URL || !OSAI_ROCKET_URL) return null;
+  return <OsaiSiteStrip website={OSAI_WWW_URL} mattermost={OSAI_CHAT_URL} rocket={OSAI_ROCKET_URL} />;
 }
 
 async function ForumFavicon() {
