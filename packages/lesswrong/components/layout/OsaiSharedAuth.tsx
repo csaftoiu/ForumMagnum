@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useEffectEvent, type ReactNode } from "react";
 import type { ForumSharedAuthOrigins } from "@/lib/auth/osaiAccountLinks";
-import { forumSessionDestination, osaiCookieValue, SHARED_OSAI_HINT } from "@/lib/auth/osaiForumSession";
+import { forumSessionDestination, osaiCookieValue, SHARED_OSAI_HINT, sharedOsaiHint } from "@/lib/auth/osaiForumSession";
 import { useRefetchCurrentUser } from "../common/withUser";
 
 export const OsaiSharedAuthContext = createContext<ForumSharedAuthOrigins | undefined>(undefined);
@@ -22,7 +22,7 @@ export function OsaiSharedSessionObserver({ serverHint }: { serverHint?: string 
     let pending: AbortController | undefined;
 
     async function checkSession(forceCheck = false) {
-      const currentHint = osaiCookieValue(document.cookie, SHARED_OSAI_HINT);
+      const currentHint = sharedOsaiHint(osaiCookieValue(document.cookie, SHARED_OSAI_HINT));
       const changed = currentHint !== lastHint;
       lastHint = currentHint;
       if (currentHint && changed) {
