@@ -1,11 +1,13 @@
 import React from 'react';
 import { getAllTagsPath } from '@/lib/pathConstants';
-import { homeIntroSetting, siteNameWithArticleSetting } from '@/lib/instanceSettings';
+import { siteNameWithArticleSetting } from '@/lib/instanceSettings';
 import { useForumType } from '@/components/hooks/useForumType';
+import { useWikiLabels } from '@/components/hooks/useWikiLabels';
 
 import { homeIcon } from '../../osai/homeIcon';
 import { conceptsIcon } from '../../icons/conceptsIcon';
 import { allPostsIcon } from '../../icons/allPostsIcon';
+import { BookIcon } from '../../icons/bookIcon';
 import { AboutQuestionIcon } from '../../icons/aboutQuestionIcon';
 
 import TabNavigationItem from './TabNavigationItem';
@@ -14,7 +16,7 @@ import TabNavigationItem from './TabNavigationItem';
 // that hold the site's own content.
 const CoreMenuItems = ({ hideHome = false }: { hideHome?: boolean }) => {
   const { forumType } = useForumType();
-  const intro = homeIntroSetting.get(forumType);
+  const wiki = useWikiLabels();
   return <>
     {!hideHome && <TabNavigationItem
       id="home"
@@ -32,18 +34,29 @@ const CoreMenuItems = ({ hideHome = false }: { hideHome?: boolean }) => {
     />
     <TabNavigationItem
       id="concepts"
-      title="Wiki"
+      title={wiki.section}
       link={getAllTagsPath()}
       icon={conceptsIcon}
       tooltip={`Reference pages written by the ${siteNameWithArticleSetting.get(forumType)} community`}
     />
-    {intro && <TabNavigationItem
+    <TabNavigationItem
+      id="library"
+      title="Library"
+      link="/library"
+      icon={<BookIcon />}
+    />
+    <TabNavigationItem
       id="about"
-      title={intro.aboutLabel}
-      shortTitle="About"
-      link={intro.aboutUrl}
+      title="About"
+      link="/about"
       icon={<AboutQuestionIcon />}
-    />}
+    />
+    <TabNavigationItem
+      subItem
+      id="faq"
+      title="FAQ"
+      link="/faq"
+    />
   </>;
 };
 

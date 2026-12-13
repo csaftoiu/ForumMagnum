@@ -332,6 +332,19 @@ export const turnstileSiteKeySetting = new PublicInstanceSetting<string | null>(
 // downvotes stay on either way.
 export const newcomerRateLimitsSetting = new PublicInstanceSetting<boolean>('newcomerRateLimits', true, "optional");
 export const lessWrongCommunityContentSetting = new PublicInstanceSetting<boolean>('lessWrongCommunityContent', true, "optional");
+// Put every published post on the frontpage, unless its author unticks
+// "Moderators may promote to Frontpage" (lib/collections/posts/frontpageEveryPost.ts).
+// Off: moderators promote posts by hand, as on LessWrong.
+export const frontpageEveryPostSetting = new PublicInstanceSetting<boolean>('frontpageEveryPost', false, "optional");
+// Visitor-facing names for the wiki and its tags (lib/wikiLabels.ts). Null
+// keeps LessWrong's "Concepts" and "Wikitag".
+export const wikiLabelsSetting = new PublicInstanceSetting<{
+  section: string,
+  page: string,
+  pages: string,
+  tag: string,
+  tags: string,
+} | null>('wikiLabels', null, "optional");
 
 // these are deprecated, but preserved for now in case we want to revert
 // export const annualReviewStart = new PublicInstanceSetting('annualReview.start', "2021-11-30", "optional")

@@ -14,6 +14,15 @@ export const prodLw = {
   ...(process.env.OSAI_FORUM_INCLUDE_PERSONAL_BLOGS === "true" ? { personalBlogDefaultFilterMode: "Default" } : {}),
   tagline: "A wiki about defending open-source AI models",
   siteTheme: "osai",
+  wikiLabels: {
+    section: "Wiki",
+    page: "Wiki page",
+    pages: "Wiki pages",
+    tag: "Tag",
+    tags: "Tags",
+  },
+  aboutPostId: "FoCwmT5yWmnqGMjfh",
+  faqPostId: "meMHPPb5yG85LZ5Rx",
   mainSiteUrl,
   homeIntro: {
     title: "Join the debate over open models",
