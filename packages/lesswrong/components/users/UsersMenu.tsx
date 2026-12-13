@@ -316,6 +316,7 @@ const UsersMenu = () => {
             <DropdownItem
               title={"Log Out"}
               to={logoutLink.href}
+              data-osai-account="signout"
               rawLink
             />
           </div>

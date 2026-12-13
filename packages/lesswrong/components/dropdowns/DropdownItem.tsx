@@ -50,8 +50,9 @@ const DummyWrapper: FC<PropsWithChildren<{className?: string}>> = ({className, c
 const RawLink: FC<PropsWithChildren<{
   to: string,
   className?: string,
-}>> = ({to, className, children}) => (
-  <a href={to} className={className}>
+  "data-osai-account"?: "signout",
+}>> = ({to, className, children, "data-osai-account": osaiAccount}) => (
+  <a href={to} className={className} data-osai-account={osaiAccount}>
     {children}
   </a>
 );
@@ -76,6 +77,7 @@ export const DropdownItem = ({
   disabled,
   loading,
   rawLink,
+  "data-osai-account": osaiAccount,
 }: {
   title: ReactNode,
   sideMessage?: string,
@@ -94,6 +96,7 @@ export const DropdownItem = ({
    * off-screen. */
   loading?: boolean,
   rawLink?: boolean,
+  "data-osai-account"?: "signout",
   onClick?: (event: MouseEvent) => void | Promise<void>,
   to?: HashLinkProps["to"],
 }) => {
@@ -101,7 +104,7 @@ export const DropdownItem = ({
   const TooltipWrapper = tooltip ? LWTooltip : DummyWrapper;
   const classes = useStyles(styles);
   return (
-    <LinkWrapper to={to!} className={classes.root}>
+    <LinkWrapper to={to!} className={classes.root} data-osai-account={osaiAccount}>
       <TooltipWrapper title={tooltip!} className={classes.tooltip}>
         <MenuItem
           onClick={onClick}
