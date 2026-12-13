@@ -1,6 +1,7 @@
 "use client";
 
 // Import needed to get the database settings from the window on the client
+import { OsaiSharedSessionObserver } from "./OsaiSharedAuth";
 import '@/client/publicSettings';
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -140,11 +141,12 @@ function useLocationHash() {
   return hash;
 }
 
-const ClientAppGenerator = ({ abTestGroupsUsed, requestId, forumType, ssrTimezone, children }: {
+const ClientAppGenerator = ({ abTestGroupsUsed, requestId, forumType, ssrTimezone, forumSessionHint, children }: {
   abTestGroupsUsed: RelevantTestGroupAllocation,
   requestId: string,
   forumType: ForumTypeString,
   ssrTimezone: string | null,
+  forumSessionHint?: string,
   children: React.ReactNode,
 }) => {
   return <ForumTypeProvider forumType={forumType}>
@@ -152,6 +154,7 @@ const ClientAppGenerator = ({ abTestGroupsUsed, requestId, forumType, ssrTimezon
       <ApolloWrapper requestId={requestId}>
         <CookiesProvider>
           <UserContextProvider>
+            <OsaiSharedSessionObserver serverHint={forumSessionHint} />
             <FilterSettingsContextProvider>
               <ThemeContextProvider>
                 <ABTestGroupsUsedContext.Provider value={abTestGroupsUsed}>

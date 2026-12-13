@@ -5,7 +5,7 @@ import ClientAppGenerator from "@/components/layout/ClientAppGenerator";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { OsaiSharedAuth } from "@/components/layout/OsaiSharedAuth";
-import { forumSessionDestination, FORUM_OSAI_DOCUMENT } from "@/lib/auth/osaiForumSession";
+import { forumSessionDestination, FORUM_OSAI_DOCUMENT, SHARED_OSAI_HINT, sharedOsaiHint } from "@/lib/auth/osaiForumSession";
 import ClientIDAssigner from "@/components/analytics/ClientIDAssigner";
 import { TIMEZONE_COOKIE } from "@/lib/cookies/cookies";
 import { SharedScripts } from "@/components/next/SharedScripts";
@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import { BodyWithBackgroundColor } from "@/components/layout/PageBackgroundWrapper";
 import PageBackgroundColorSwitcher from "@/components/layout/PageBackgroundColorSwitcher";
 import { getForumTypeForPage } from "@/server/utils/pageUtil";
-import { faviconUrlSetting, osaiLegacyNavigationSetting } from "@/lib/instanceSettings";
+import { faviconUrlSetting, isElasticEnabled, osaiLegacyNavigationSetting } from "@/lib/instanceSettings";
 
 export async function generateMetadata(): Promise<Metadata> {
   return getDefaultMetadata();
@@ -77,7 +77,7 @@ const ClientAppGeneratorWithRequestId = async ({ children }: {
   const ssrTimezone = cookieStore.get(TIMEZONE_COOKIE)?.value ?? null;
 
   // The head bootstrap is prerendered at build time. Send this runtime
-  // setting before the app so hydration uses the same navigation as SSR.
+  // settings before the app so client and server show the same controls.
   const legacyNavigation = osaiLegacyNavigationSetting.get("LessWrong");
   const sharedAuth = process.env.OSAI_SSO_V3 === "true" && process.env.OSAI_AUTH_URL && process.env.OSAI_FORUM_URL
     ? {
@@ -101,10 +101,16 @@ const ClientAppGeneratorWithRequestId = async ({ children }: {
       }
     }
   }
+  const forumSessionHint = sharedAuth ? sharedOsaiHint(cookieStore.get(SHARED_OSAI_HINT)?.value) : undefined;
+  const elasticSearchEnabled = isElasticEnabled();
   return <>
-    <script dangerouslySetInnerHTML={{__html: `window.publicInstanceSettings.LessWrong.osaiLegacyNavigation = ${legacyNavigation};`}}/>
+    <script dangerouslySetInnerHTML={{__html: `
+      window.publicInstanceSettings.LessWrong.osaiLegacyNavigation = ${legacyNavigation};
+      window.publicInstanceSettings.LessWrong.elasticSearchEnabled = ${elasticSearchEnabled};
+    `}}/>
     <OsaiSharedAuth origins={sharedAuth}>
-      <ClientAppGenerator abTestGroupsUsed={{}} requestId={requestId} forumType={forumType} ssrTimezone={ssrTimezone}>
+      <ClientAppGenerator abTestGroupsUsed={{}} requestId={requestId} forumType={forumType}
+        ssrTimezone={ssrTimezone} forumSessionHint={forumSessionHint}>
         {children}
       </ClientAppGenerator>
     </OsaiSharedAuth>

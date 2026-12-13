@@ -165,7 +165,10 @@ export const performanceMetricLoggingEnabled = new PublicInstanceSetting<boolean
 export const performanceMetricLoggingBatchSize = new PublicInstanceSetting<number>('performanceMetricLogging.batchSize', 100, "optional");
 export const performanceMetricLoggingSqlSampleRate: number = 0.05;
 
-export const isElasticEnabled = () => !isAnyTest && !isE2E && process.env.private_elasticsearch_disableElastic !== 'true';
+const elasticEnabledSetting = new PublicInstanceSetting<boolean>("elasticSearchEnabled", true, "optional");
+export const isElasticEnabled = () => !isAnyTest && !isE2E && (
+  isServer ? process.env.private_elasticsearch_disableElastic !== "true" : elasticEnabledSetting.get("LessWrong")
+);
 
 export const manifoldAPIKeySetting = new PublicInstanceSetting<string | null>('manifold.reviewBotKey', null, "optional")
 export const reviewUserBotSetting = new PublicInstanceSetting<string | null>('reviewBotId', null, "optional")
