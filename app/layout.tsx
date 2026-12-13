@@ -9,6 +9,7 @@ import { OsaiSiteStrip } from "@/components/layout/OsaiSiteStrip";
 import { forumSessionDestination, FORUM_OSAI_DOCUMENT, SHARED_OSAI_HINT, sharedOsaiHint } from "@/lib/auth/osaiForumSession";
 import ClientIDAssigner from "@/components/analytics/ClientIDAssigner";
 import { TIMEZONE_COOKIE } from "@/lib/cookies/cookies";
+import { globalExternalStylesheets, osaiFontStylesheet } from "@/themes/globalStyles/externalStyles";
 import { SharedScripts } from "@/components/next/SharedScripts";
 import { getDefaultMetadata } from "@/server/pageMetadata/sharedMetadata";
 import type { Metadata } from "next";
@@ -26,11 +27,16 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const fontCss = process.env.OSAI_FORUM_FONT_CSS;
   return (
     <html>
       <head>
         {/* Keep the JSS markers outside Suspense so streamed styles inserted
             between them are preserved during hydration. */}
+        {globalExternalStylesheets.map(stylesheet => stylesheet === osaiFontStylesheet && fontCss
+          ? <style key={stylesheet} dangerouslySetInnerHTML={{ __html: fontCss }} />
+          : <link key={stylesheet} rel="stylesheet" type="text/css" href={stylesheet} />
+        )}
         <SharedScripts/>
         <Suspense>
           <ForumFavicon/>

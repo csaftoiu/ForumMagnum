@@ -1,5 +1,6 @@
 import path from 'path';
 import fs from 'fs';
+import { osaiFontStylesheet } from './packages/lesswrong/themes/globalStyles/externalStyles';
 import { redirects } from "./packages/lesswrong/lib/routeChecks/redirects";
 import type { NextConfig } from 'next';
 import type { WebpackConfigContext } from 'next/dist/server/config-shared';
@@ -43,6 +44,7 @@ function loadTsConfig(configPath: string) {
   }
 }
 
+const inlineForumCss = process.env.OSAI_FORUM_INLINE_CSS === "true";
 const isE2E = (process.env.E2E === "true");
 
 /** @type {NextConfig} */
@@ -60,6 +62,11 @@ const nextConfig: NextConfig = {
   ...(process.env.SANDBOX_PUBLIC_URL ? { allowedDevOrigins: [new URL(process.env.SANDBOX_PUBLIC_URL).hostname] } : {}),
 
   compiler: {
+    ...(inlineForumCss ? {
+      defineServer: {
+        'process.env.OSAI_FORUM_FONT_CSS': fs.readFileSync(`public${osaiFontStylesheet}`, 'utf8'),
+      },
+    } : {}),
     define: {
       ...(isE2E ? { 'process.env.E2E': 'true' } : {}),
       'process.env.FORUM_TYPE': process.env.FORUM_TYPE ?? 'LessWrong',
@@ -84,7 +91,7 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    ...(process.env.OSAI_FORUM_INLINE_CSS === "true" ? { inlineCss: true } : {}),
+    ...(inlineForumCss ? { inlineCss: true } : {}),
     // LW/AF metadata intentionally reads request headers and cookies. Only
     // validate instant navigations for routes that explicitly opt in.
     instantInsights: { validationLevel: 'manual-warning' },

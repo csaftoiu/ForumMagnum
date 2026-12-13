@@ -6,7 +6,6 @@ import { getEmbeddedStyleLoaderScript } from "@/components/hooks/embedStyles";
 import { getSsrInjectedGraphqlLoaderScript } from "@/components/hooks/ssrInjectedGraphql";
 import { toEmbeddableJson } from "@/lib/utils/jsonUtils";
 import { getInstanceSettings } from "@/lib/getInstanceSettings";
-import { globalExternalStylesheets } from "@/themes/globalStyles/externalStyles";
 import { disableSuspenseRevealThrottleScript } from "./suspenseRevealThrottle";
 
 // These exist as a client component to avoid the RSC rehydration protocol
@@ -19,7 +18,6 @@ const SharedScriptsInner = () => {
     AlignmentForum: getInstanceSettings('AlignmentForum').public,
   };
   return (<>
-      {globalExternalStylesheets.map(stylesheet => <link key={stylesheet} rel="stylesheet" type="text/css" href={stylesheet}/>)}
       <script dangerouslySetInnerHTML={{__html: `window.publicInstanceSettings = ${toEmbeddableJson(publicInstanceSettings)}`}}/>
       <script dangerouslySetInnerHTML={{__html: getEmbeddedStyleLoaderScript()}}/>
       <script dangerouslySetInnerHTML={{__html: getSsrInjectedGraphqlLoaderScript()}}/>
