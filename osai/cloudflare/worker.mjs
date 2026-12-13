@@ -119,46 +119,104 @@ function holdResponse(response, release) {
   return new Response(body, response);
 }
 
+const retryableForumPages = new Set([
+  "/", "/allPosts", "/library", "/wikitags/all", "/about", "/faq", "/contact", "/terms", "/privacy",
+]);
+const nonArticleWikiPaths = new Set(["/w/create", "/w/dashboard", "/w/random"]);
+const retryableForumStatus = new Set([500, 502, 503, 504]);
+const streamedForumResponse = /text\/(?:event-stream|x-component)/i;
+
+function canRetryForumRead(request, url) {
+  const { pathname, searchParams } = url;
+  const { headers } = request;
+  const accept = headers.get("Accept") ?? "";
+  if (!["GET", "HEAD"].includes(request.method) || request.body || request.signal.aborted ||
+      ["Upgrade", "Next-Action", "X-HTTP-Method-Override", "X-HTTP-Method", "X-Method-Override", "RSC"]
+        .some((name) => headers.has(name)) ||
+      /(?:^|,)\s*upgrade\s*(?:,|$)/i.test(headers.get("Connection") ?? "") ||
+      streamedForumResponse.test(accept) || /text\/(?:markdown|plain)/i.test(accept) ||
+      /^(?:markdown|md)$/i.test(searchParams.get("format") ?? "") ||
+      searchParams.has("_rsc") ||
+      [...searchParams.keys()].some((name) => name.toLowerCase() === "_method")) {
+    return false;
+  }
+  return retryableForumPages.has(pathname) ||
+    /^\/posts\/[\w-]+(?:\/[\w-]+)?$/.test(pathname) ||
+    (/^\/w\/[\w-]+$/.test(pathname) && !nonArticleWikiPaths.has(pathname.toLowerCase())) ||
+    /^\/_next\/static\/(?:[\w.~-]+\/)*[\w.~-]+$/.test(pathname);
+}
+
 export class ForumRouter extends DurableObject {
   inFlight = slots.map(() => 0);
 
   async fetch(request) {
-    const { pathname } = new URL(request.url);
-    const isStatic = pathname.startsWith("/_next/static/");
-    const slot = isStatic
-      ? 0
-      : slots.find((index) => this.inFlight[index] < targetConcurrency)
-        ?? slots.reduce((best, index) => this.inFlight[index] < this.inFlight[best] ? index : best);
+    const url = new URL(request.url);
+    const isStatic = url.pathname.startsWith("/_next/static/");
+    const canRetry = canRetryForumRead(request, url);
+    let previousSlot;
+    for (let attempt = 0; attempt < (canRetry ? 2 : 1); attempt++) {
+      if (attempt > 0 && request.signal.aborted) break;
+      const availableSlots = slots.filter((index) => index !== previousSlot);
+      const slot = isStatic && attempt === 0
+        ? 0
+        : availableSlots.find((index) => this.inFlight[index] < targetConcurrency)
+          ?? availableSlots.reduce((best, index) => this.inFlight[index] < this.inFlight[best] ? index : best);
 
-    if (!isStatic) this.inFlight[slot]++;
-    let released = isStatic;
-    const release = () => {
-      if (!released) {
-        released = true;
-        this.inFlight[slot]--;
-      }
-    };
+      if (!isStatic) this.inFlight[slot]++;
+      let released = isStatic;
+      const release = () => {
+        if (!released) {
+          released = true;
+          this.inFlight[slot]--;
+        }
+      };
 
-    try {
-      const container = getContainer(this.env.FORUM_CONTAINERS, slot === 0 ? primaryContainerName : `forum-${slot}`);
-      const result = await container.fetch(request);
-      if (result.status >= 500) {
-        await result.body?.cancel();
+      let result;
+      let failure;
+      try {
+        const container = getContainer(this.env.FORUM_CONTAINERS, slot === 0 ? primaryContainerName : `forum-${slot}`);
+        result = await container.fetch(request);
+      } catch (error) {
         release();
-        return new Response("Forum temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
+        if (error?.name === "AbortError" || request.signal.aborted) break;
+        failure = "fetch error";
       }
-      const headers = new Headers(result.headers);
-      headers.set("X-Forum-Replica", String(slot + 1));
-      if (result.webSocket) {
+
+      if (result?.status >= 500) {
+        try {
+          await result.body?.cancel();
+        } catch {
+          // A stopped replica can also fail while discarding its error body.
+        } finally {
+          release();
+        }
+        if (!retryableForumStatus.has(result.status) ||
+            streamedForumResponse.test(result.headers.get("Content-Type") ?? "")) break;
+        failure = result.status;
+      }
+
+      if (failure !== undefined) {
+        if (!canRetry || attempt !== 0 || request.signal.aborted) break;
+        console.warn("Forum replica retry", { slot, failure });
+        previousSlot = slot;
+        continue;
+      }
+
+      try {
+        const headers = new Headers(result.headers);
+        headers.set("X-Forum-Replica", String(slot + 1));
+        if (result.webSocket) {
+          release();
+          return new Response(null, { status: 101, headers, webSocket: result.webSocket });
+        }
+        const response = isStatic ? result : holdResponse(result, release);
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      } catch {
         release();
-        return new Response(null, { status: 101, headers, webSocket: result.webSocket });
+        break;
       }
-      const response = isStatic ? result : holdResponse(result, release);
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-    } catch {
-      release();
-      return new Response("Forum temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
     }
+    return new Response("Forum temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
   }
 }
 
