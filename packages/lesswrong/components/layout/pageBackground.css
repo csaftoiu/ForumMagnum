@@ -11,6 +11,7 @@
  * sidenote) can match it.
 */
 body {
+  margin: 0;
   background: var(--page-background);
 }
 body.whiteBackground.theme-default {
