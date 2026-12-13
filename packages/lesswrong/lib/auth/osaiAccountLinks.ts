@@ -41,10 +41,16 @@ export function forumLoginReturnTo(raw: string | undefined) {
 }
 
 /** Forum links into the shared OSAI Defense account (the chat owns sign-in). */
-export interface ForumSharedAuthOrigins { authOrigin: string; forumOrigin: string }
+export interface ForumSharedAuthOrigins {
+  authOrigin: string;
+  forumOrigin: string;
+  websiteOrigin?: string;
+  mattermostOrigin?: string;
+  rocketOrigin?: string;
+}
 
 export function osaiAccountHref(to: keyof typeof sharedAccountPaths, returnTo?: string, canonical?: ForumSharedAuthOrigins) {
-  if (canonical) {
+  if (canonical && URL.canParse(returnTo ?? "/", canonical.forumOrigin)) {
     const target = new URL(returnTo ?? "/", canonical.forumOrigin);
     if (target.origin === canonical.forumOrigin) {
       return accountUrl(to, target.href, canonical.authOrigin, canonical.forumOrigin);

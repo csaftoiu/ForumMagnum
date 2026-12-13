@@ -203,10 +203,13 @@ export async function fetchForumGrant(state: string, mmUserId: string, config: O
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error("Cannot verify the shared OSAI session");
-  const result = await response.json() as { grant: unknown; mm_user_id: unknown };
+  const result = await response.json() as { grant: unknown; mm_user_id: unknown; expires_at: number };
   const grant = parseForumGrant(result.grant, result.mm_user_id);
   if (grant.mmUserId !== mmUserId) throw new Error("OSAI session account mismatch");
-  return grant;
+  if (!Number.isSafeInteger(result.expires_at) || result.expires_at <= Date.now() || result.expires_at > 8.64e15) {
+    throw new Error("OSAI session expiry has passed or is unknown");
+  }
+  return { ...grant, expiresAt: new Date(result.expires_at) };
 }
 
 async function findByMmId(mmUserId: string): Promise<DbUser | null> {

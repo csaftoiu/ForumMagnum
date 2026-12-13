@@ -112,7 +112,7 @@ Use the public forum origin for browser smoke tests.
 Before enabling v3, verify the identity provider supports silent OAuth,
 one-time Forum grants, the session status endpoint, and the revocation feed.
 Apply `osai/cloudflare/db/forum-grants.sql` as the existing database owner in
-a single transaction. It creates the grant registry and gives the existing
+a single transaction (`psql -X -1 -v ON_ERROR_STOP=1 -f`). It creates the grant registry and gives the existing
 Forum app role access to that table. Fresh Forum database bootstrap includes it.
 
 Set `OSAI_SSO_V3=true` when generating the release configuration with
@@ -126,7 +126,18 @@ and the provider sign-out for one browser. Confirm a second browser remains
 signed in. Deactivate that same identity, wait for the existing warm-replica
 profile poll, and confirm both Forum tokens are invalidated. Reactivation
 should permit a fresh login for the same Forum user. Also verify the guest
-reads without the provider. Keep the grant table through rollback.
+reads without the provider. At authorization the Forum verifies the same
+provider subject and bounds the local token to the shorter of the grant
+expiry and seven days. The local verifier requires a live grant. The
+registry keeps a recently ended grant even if no local token was created,
+so a callback racing logout cannot resurrect it. Polling prunes records
+after eight days without activity, beyond both the local token cap and
+the provider's ten-minute callback grant window.
+
+Keep the registry through rollback. Before restoring a verifier without
+v3 checks, revoke the local token hashes in its grant rows while retaining
+the rows and profile cursor. Confirm the provider's legacy entry flow is
+ready before exposing the rollback.
 
 ## Check the live release
 

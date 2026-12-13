@@ -1,5 +1,5 @@
 import { FORUM_OSAI_SESSION_SECONDS } from "@/lib/auth/osaiForumSession";
-import { insertForumGrantToken, type ForumGrant } from "@/server/osaiSso/forumGrants";
+import { insertForumGrantToken, type ActiveForumGrant } from "@/server/osaiSso/forumGrants";
 import type { ForumTypeString } from "@/lib/instanceSettings";
 import React from 'react'
 import { randomBytes } from "crypto";
@@ -111,7 +111,7 @@ function isValidCharInUsername(ch: string): boolean {
   return !restrictedChars.includes(ch);
 }
 
-export async function createAndSetToken(headers: Headers|undefined, user: DbUser, forumType: ForumTypeString, grant?: ForumGrant) {
+export async function createAndSetToken(headers: Headers|undefined, user: DbUser, forumType: ForumTypeString, grant?: ActiveForumGrant) {
   const { cookies } = await import('next/headers');
 
   const token = randomBytes(32).toString('hex');
@@ -123,8 +123,12 @@ export async function createAndSetToken(headers: Headers|undefined, user: DbUser
   }
 
   const cookieStore = await cookies();
+  const maxAge = grant
+    ? Math.max(0, Math.min(FORUM_OSAI_SESSION_SECONDS, Math.floor((grant.expiresAt.getTime() - Date.now()) / 1000)))
+    : 315360000;
+  if (!maxAge) throw new Error("OSAI session has expired");
   cookieStore.set("loginToken", token, {
-    maxAge: grant ? FORUM_OSAI_SESSION_SECONDS : 315360000,
+    maxAge,
     path: "/",
     // Not readable by client-side JS, so an XSS can't exfiltrate it
     httpOnly: true,

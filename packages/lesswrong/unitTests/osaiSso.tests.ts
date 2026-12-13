@@ -155,14 +155,17 @@ describe("forum sign-in entry point", () => {
 test("binds only a grant matching the OAuth-authenticated account", async () => {
   const subject = "a".repeat(26);
   const grant = "x".repeat(22);
+  const expiry = Date.now() + 60_000;
   const lookup = jest.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(Response.json({ grant, mm_user_id: subject }))
+    .mockResolvedValueOnce(Response.json({ grant, mm_user_id: subject, expires_at: expiry }))
     .mockResolvedValueOnce(Response.json({ grant, mm_user_id: "b".repeat(26) }))
-    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(Response.json({ grant, mm_user_id: subject }));
   try {
-    await expect(fetchForumGrant("state", subject, config)).resolves.toEqual({ grant, mmUserId: subject });
+    await expect(fetchForumGrant("state", subject, config)).resolves.toEqual({ grant, mmUserId: subject, expiresAt: new Date(expiry) });
     await expect(fetchForumGrant("state", subject, config)).rejects.toThrow("account mismatch");
     await expect(fetchForumGrant("state", subject, config)).rejects.toThrow("Cannot verify");
+    await expect(fetchForumGrant("state", subject, config)).rejects.toThrow("expiry");
   } finally {
     lookup.mockRestore();
   }

@@ -135,10 +135,10 @@ export const OsaiSiteNav = ({ isLoggedIn, returnTo }: { isLoggedIn: boolean; ret
   return <div className={classes.bar} data-osai-auth-origin={sharedAuth?.authOrigin}>
     <div className={classes.inner}>
       <nav className={classes.nav} aria-label="OSAI Defense sites">
-        <a className={classes.navLink} href={sites.website}>Website</a>
+        <a className={classes.navLink} href={sharedAuth?.websiteOrigin ?? sites.website}>Website</a>
         <a className={`${classes.navLink} ${classes.current}`} href="/" aria-current="page">Forum &amp; Wiki</a>
-        <a className={classes.navLink} href={sites.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
-        {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={sites.rocket}>Rocket.Chat</a>}
+        <a className={classes.navLink} href={sharedAuth?.mattermostOrigin ?? sites.chat}>{ROCKET_CHAT_LIVE ? "Mattermost" : "Chat"}</a>
+        {ROCKET_CHAT_LIVE && <a className={classes.navLink} href={sharedAuth?.rocketOrigin ?? sites.rocket}>Rocket.Chat</a>}
       </nav>
       <div className={classes.auth} data-osai-member={isLoggedIn || undefined}>
         {isLoggedIn ? <>

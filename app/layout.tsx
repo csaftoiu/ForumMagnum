@@ -80,7 +80,13 @@ const ClientAppGeneratorWithRequestId = async ({ children }: {
   // setting before the app so hydration uses the same navigation as SSR.
   const legacyNavigation = osaiLegacyNavigationSetting.get("LessWrong");
   const sharedAuth = process.env.OSAI_SSO_V3 === "true" && process.env.OSAI_AUTH_URL && process.env.OSAI_FORUM_URL
-    ? { authOrigin: new URL(process.env.OSAI_AUTH_URL).origin, forumOrigin: new URL(process.env.OSAI_FORUM_URL).origin }
+    ? {
+      authOrigin: new URL(process.env.OSAI_AUTH_URL).origin,
+      forumOrigin: new URL(process.env.OSAI_FORUM_URL).origin,
+      websiteOrigin: process.env.OSAI_WWW_URL ? new URL(process.env.OSAI_WWW_URL).origin : undefined,
+      mattermostOrigin: process.env.OSAI_CHAT_URL ? new URL(process.env.OSAI_CHAT_URL).origin : undefined,
+      rocketOrigin: process.env.OSAI_ROCKET_URL ? new URL(process.env.OSAI_ROCKET_URL).origin : undefined,
+    }
     : undefined;
   if (sharedAuth) {
     const path = (await headers()).get(FORUM_OSAI_DOCUMENT);
@@ -95,10 +101,9 @@ const ClientAppGeneratorWithRequestId = async ({ children }: {
       }
     }
   }
-  const chatOrigin = sharedAuth && process.env.OSAI_CHAT_URL ? new URL(process.env.OSAI_CHAT_URL).origin : undefined;
   return <>
     <script dangerouslySetInnerHTML={{__html: `window.publicInstanceSettings.LessWrong.osaiLegacyNavigation = ${legacyNavigation};`}}/>
-    <OsaiSharedAuth origins={sharedAuth} chatOrigin={chatOrigin}>
+    <OsaiSharedAuth origins={sharedAuth}>
       <ClientAppGenerator abTestGroupsUsed={{}} requestId={requestId} forumType={forumType} ssrTimezone={ssrTimezone}>
         {children}
       </ClientAppGenerator>

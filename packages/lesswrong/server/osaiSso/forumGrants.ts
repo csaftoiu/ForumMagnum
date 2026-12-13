@@ -3,9 +3,13 @@ import { getSqlClientOrThrow } from "@/server/sql/sqlClient";
 
 const grantPattern = /^[A-Za-z0-9_-]{22}$/;
 
-export interface ForumGrant {
+interface ForumGrant {
   grant: string;
   mmUserId: string;
+}
+
+export interface ActiveForumGrant extends ForumGrant {
+  expiresAt: Date;
 }
 
 export function parseForumGrant(grant: unknown, mmUserId: unknown): ForumGrant {
@@ -17,7 +21,7 @@ export function parseForumGrant(grant: unknown, mmUserId: unknown): ForumGrant {
 }
 
 /** The same grant row serializes login with revocation, including revoke-before-login. */
-export async function insertForumGrantToken(userId: string, hashedToken: string, { grant, mmUserId }: ForumGrant) {
+export async function insertForumGrantToken(userId: string, hashedToken: string, { grant, mmUserId, expiresAt }: ActiveForumGrant) {
   await getSqlClientOrThrow().tx(async (tx) => {
     const active = await tx.oneOrNone(`
       SELECT _id FROM "Users" WHERE _id = $1 AND services->'osai'->>'id' = $2
@@ -27,13 +31,14 @@ export async function insertForumGrantToken(userId: string, hashedToken: string,
     if (!active) throw new Error("OSAI account is inactive");
 
     const bound = await tx.oneOrNone(`
-      INSERT INTO "OsaiForumGrants" AS f ("grantId", "mmUserId", "tokenHashes")
-      VALUES ($1, $2, ARRAY[$3]::text[])
+      INSERT INTO "OsaiForumGrants" AS f ("grantId", "mmUserId", "tokenHashes", "expiresAt")
+      SELECT $1, $2, ARRAY[$3]::text[], $4::timestamptz WHERE $4::timestamptz > now()
       ON CONFLICT ("grantId") DO UPDATE
-        SET "tokenHashes" = array_append(f."tokenHashes", $3), "updatedAt" = now()
+        SET "tokenHashes" = array_append(f."tokenHashes", $3), "updatedAt" = now(),
+            "expiresAt" = greatest(f."expiresAt", excluded."expiresAt")
         WHERE f."endedAt" IS NULL AND f."mmUserId" = $2
       RETURNING "grantId"
-    `, [grant, mmUserId, hashedToken]);
+    `, [grant, mmUserId, hashedToken, expiresAt]);
     if (!bound) throw new Error("OSAI session has ended");
 
     await tx.none(`

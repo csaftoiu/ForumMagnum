@@ -6,4 +6,7 @@ CREATE TABLE IF NOT EXISTS "OsaiForumGrants" (
   "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
   "endedAt" TIMESTAMPTZ
 );
+ALTER TABLE "OsaiForumGrants" ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_osai_forum_grants_token_hashes
+  ON "OsaiForumGrants" USING gin ("tokenHashes");
 GRANT SELECT, INSERT, UPDATE, DELETE ON "OsaiForumGrants" TO osai_cf_app;

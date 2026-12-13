@@ -1,3 +1,4 @@
+import { OsaiSharedAuthContext } from "../layout/OsaiSharedAuth";
 import { osaiAccountHref, osaiAccountLinkProps } from "@/lib/auth/osaiAccountLinks";
 import { useLocation } from "@/lib/routeUtil";
 import { useForumType } from '@/components/hooks/useForumType';
@@ -106,7 +107,8 @@ const UsersMenu = () => {
   const { isAF, forumType } = useForumType();
   const classes = useStyles(styles);
   const { location } = useLocation();
-  const logoutLink = osaiAccountLinkProps("signout", location.pathname + location.search + location.hash);
+  const sharedAuth = useContext(OsaiSharedAuthContext);
+  const logoutLink = osaiAccountLinkProps("signout", location.pathname + location.search + location.hash, sharedAuth);
   const currentUser = useCurrentUser();
   const {eventHandlers, hover, forceUnHover, anchorEl} = useHover();
   const {openDialog} = useDialog();
@@ -283,7 +285,7 @@ const UsersMenu = () => {
             />
             <DropdownItem
               title="Name & OSAI account"
-              to={osaiAccountHref("account")}
+              to={osaiAccountHref("account", undefined, sharedAuth)}
               rawLink
             />
 

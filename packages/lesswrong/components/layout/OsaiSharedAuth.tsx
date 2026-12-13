@@ -6,13 +6,13 @@ import { forumSessionDestination, osaiCookieValue, SHARED_OSAI_HINT } from "@/li
 
 export const OsaiSharedAuthContext = createContext<ForumSharedAuthOrigins | undefined>(undefined);
 
-export function OsaiSharedAuth({ origins, chatOrigin, children }: {
+export function OsaiSharedAuth({ origins, children }: {
   origins?: ForumSharedAuthOrigins;
-  chatOrigin?: string;
   children: ReactNode;
 }) {
   useEffect(() => {
-    if (!origins || !chatOrigin) return;
+    const chatOrigin = origins?.mattermostOrigin;
+    if (!chatOrigin) return;
     const hintOnLoad = osaiCookieValue(document.cookie, SHARED_OSAI_HINT);
     let statusRequest: AbortController | undefined;
     function refreshStatus() {
@@ -47,7 +47,7 @@ export function OsaiSharedAuth({ origins, chatOrigin, children }: {
       window.removeEventListener("focus", refreshStatus);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [origins, chatOrigin]);
+  }, [origins]);
 
   return <OsaiSharedAuthContext.Provider value={origins}>{children}</OsaiSharedAuthContext.Provider>;
 }

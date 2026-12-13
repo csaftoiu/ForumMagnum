@@ -57,20 +57,25 @@ class UsersRepo extends AbstractRepo<"Users"> {
   }
 
   async getUserByLoginToken(hashedToken: string): Promise<DbUser | null> {
+    const v3 = process.env.OSAI_SSO_V3 === "true";
+    const grantFilter = v3 ? `
+      AND lt."createdAt" >= now() - make_interval(secs => $2)
+      AND u.services->'osai'->'active' IS DISTINCT FROM 'false'::jsonb
+      AND EXISTS (
+        SELECT 1 FROM "OsaiForumGrants" g
+        WHERE g."tokenHashes" @> ARRAY[lt."hashedToken"]::text[]
+          AND g."mmUserId" = u.services->'osai'->>'id'
+          AND g."endedAt" IS NULL AND g."expiresAt" > now()
+      )
+    ` : "";
     return await this.oneOrNone(`
       -- UsersRepo.getUserByLoginToken
       SELECT u.*
       FROM "Users" u
       JOIN "LoginTokens" lt ON lt."userId"=u."_id"
-      WHERE lt."hashedToken" = $1
-        AND lt."loggedOutAt" IS NULL
-        AND (
-          NOT $2::boolean OR (
-            lt."createdAt" >= now() - make_interval(secs => $3)
-            AND u.services->'osai'->'active' IS DISTINCT FROM 'false'::jsonb
-          )
-        )
-    `, [hashedToken, process.env.OSAI_SSO_V3 === "true", FORUM_OSAI_SESSION_SECONDS]);
+      WHERE lt."hashedToken" = $1 AND lt."loggedOutAt" IS NULL
+      ${grantFilter}
+    `, v3 ? [hashedToken, FORUM_OSAI_SESSION_SECONDS] : [hashedToken]);
   }
 
   getUsersWhereLocationIsInNotificationRadius(location: MongoNearLocation): Promise<Array<DbUser>> {
