@@ -323,7 +323,7 @@ async function pullProfiles(forumType: ForumTypeString, config: OsaiSsoConfig, c
 
 /** Warm replicas share one poll and checkpoint. A sleeping forum runs no timer. */
 export async function syncProfilesFromChat(forumType: ForumTypeString, config: OsaiSsoConfig) {
-  if (!isDirectOsaiOAuthEnabled()) {
+  if (!isDirectOsaiOAuthEnabled() && !isOsaiSsoV3Enabled()) {
     const result = await pullProfiles(forumType, config, profileCursor);
     profileCursor = result.cursor;
     return result;

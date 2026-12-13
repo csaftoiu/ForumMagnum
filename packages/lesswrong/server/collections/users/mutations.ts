@@ -65,7 +65,7 @@ export async function createUser({ data }: CreateUserInput, context: ResolverCon
   });
 
   // The Workers forum derives authority exclusively from the configured chat identity.
-  if (process.env.OSAI_SSO_DIRECT_OAUTH !== "true") {
+  if (process.env.OSAI_SSO_DIRECT_OAUTH !== "true" && process.env.OSAI_SSO_V3 !== "true") {
     data = await makeFirstUserAdminAndApproved(data, context);
   }
 
