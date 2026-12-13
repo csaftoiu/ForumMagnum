@@ -1,5 +1,9 @@
 import type { ForumOptions } from "../forumTypeUtils";
 import type { AutoRateLimit, CommentAutoRateLimit, PostAutoRateLimit, TimeframeUnitType } from "./types";
+import { newcomerRateLimitsSetting } from "../instanceSettings";
+
+// The forum type doesn't matter: a deployment's forum types share settings.
+const newcomerLimitsOn = () => newcomerRateLimitsSetting.get("LessWrong");
 
 /**
  * Post rate limits
@@ -45,7 +49,7 @@ const EA: {POSTS: PostAutoRateLimit[], COMMENTS: CommentAutoRateLimit[]} = {
   ]
 }
 
-const lwDefaultMessage = `You can <a href="https://www.lesswrong.com/posts/hHyYph9CcYfdnoC5j/auto-ratelimits">read here</a> for details, and for tips on how to write good content.`
+const lwDefaultMessage = `Rate limits lift as your content is upvoted.`
 
 const LW: {POSTS: PostAutoRateLimit[], COMMENTS: CommentAutoRateLimit[]} = {
   POSTS: [
@@ -54,7 +58,7 @@ const LW: {POSTS: PostAutoRateLimit[], COMMENTS: CommentAutoRateLimit[]} = {
       ...timeframe('2 Posts per 1 weeks'),
       rateLimitType: "newUserDefault",
       rateLimitCategory: "static",
-      isActive: user => (user.karma < 5),
+      isActive: user => newcomerLimitsOn() && (user.karma < 5),
       rateLimitMessage: `Users with less than 5 karma can write up to 2 posts a week.<br/>${lwDefaultMessage}`,
     },
   // 1 post per week rate limits
@@ -131,7 +135,7 @@ const LW: {POSTS: PostAutoRateLimit[], COMMENTS: CommentAutoRateLimit[]} = {
       appliesToOwnPosts: false,
       rateLimitType: "newUserDefault",
       rateLimitCategory: "static",
-      isActive: user => (user.karma < 5),
+      isActive: user => newcomerLimitsOn() && (user.karma < 5),
       rateLimitMessage: `Users with less than 5 karma can write up to 3 comments a day.<br/>${lwDefaultMessage}`,
     },
     {
@@ -139,6 +143,7 @@ const LW: {POSTS: PostAutoRateLimit[], COMMENTS: CommentAutoRateLimit[]} = {
       appliesToOwnPosts: false,
       rateLimitCategory: "rolling",
       isActive: (user, features) => (
+        newcomerLimitsOn() &&
         user.karma < 2000 &&
         features.last20Karma < 1
       ),  // requires 1 weak upvote from a 1000+ karma user, or two new user upvotes, but at 2000+ karma I trust you more to go on long conversations

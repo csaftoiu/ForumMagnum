@@ -3,12 +3,14 @@ import React from 'react'
 import { randomBytes } from "crypto";
 import sha1 from 'crypto-js/sha1';
 import { getClientIP } from '@/server/utils/getClientIP';
+import { assertLoginNotThrottled, recordFailedLogin } from '@/server/users/loginThrottle';
 import Users from "../../../server/collections/users/collection";
 import { hashLoginToken, userIsBanned } from "../../loginTokens";
 import { LegacyData } from '../../../server/collections/legacyData/collection';
 import { wrapAndSendEmail } from '../../emails/renderEmail';
 import SimpleSchema from '@/lib/utils/simpleSchema';
 import { reCaptchaSecretSetting } from "../../databaseSettings";
+import { checkSignupIsHuman } from "../../osai/checkSignupIsHuman";
 import {userFindOneByEmail} from "../../commonQueries";
 import UsersRepo from '../../repos/UsersRepo';
 import gql from 'graphql-tag';
@@ -148,8 +150,11 @@ export const loginDataGraphQLMutations = {
   async login(root: void, { username, password }: {username: string, password: string}, { headers, forumType }: ResolverContext) {
     // OSAI Defense: accounts, sign-in and password resets belong to the chat (OSAI SSO).
     if (osaiLocalAuthDisabled) throw new Error(osaiLocalAuthMessage);
+    const ip = getClientIP(headers);
+    await assertLoginNotThrottled(username, ip);
     const result = await authenticateWithPassword(username, password);
     if (!result.success) {
+      await recordFailedLogin(username, ip);
       throw new Error(result.message);
     }
 
@@ -196,6 +201,7 @@ export const loginDataGraphQLMutations = {
       throw Error("Username is already taken");
     }
 
+    await checkSignupIsHuman(reCaptchaToken, context);
     const reCaptchaResponse = await getCaptchaRating(reCaptchaToken, context)
     let recaptchaScore: number | undefined = undefined
     if (reCaptchaResponse) {

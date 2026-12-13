@@ -1,4 +1,4 @@
-import type { ForumTypeString } from "@/lib/instanceSettings";
+import { siteNameWithArticleSetting, type ForumTypeString } from "@/lib/instanceSettings";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { z } from "zod";
@@ -89,7 +89,7 @@ function toolError(message: string) {
 function createMcpServer(forumType: ForumTypeString): McpServer {
   const server = new McpServer(
     {
-      name: "LessWrong",
+      name: siteNameWithArticleSetting.get(forumType),
       version: "1.0.0",
     },
     {
@@ -102,7 +102,7 @@ function createMcpServer(forumType: ForumTypeString): McpServer {
   server.registerTool(
     "read_post",
     {
-      description: "Read the content of a LessWrong post draft in markdown format. Returns the post title and body as agent-friendly markdown.",
+      description: "Read the content of a post draft in markdown format. Returns the post title and body as agent-friendly markdown.",
       inputSchema: {
         postId: z.string().describe("The ID of the post to read"),
         key: z.string().optional().describe("Optional link-sharing key for collaborative draft access"),

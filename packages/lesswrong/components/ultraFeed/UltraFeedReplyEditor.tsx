@@ -116,7 +116,7 @@ const UltraFeedReplyEditor = ({
             interactionType={collectionName === "Comments" ? "reply" : "comment"}
             enableGuidelines={false}
             formStyle="default"
-            overrideHintText="Text goes here! Visit lesswrong.com/editor for more info about the editor..."
+            overrideHintText="Text goes here!"
           />
         </div>
       )}

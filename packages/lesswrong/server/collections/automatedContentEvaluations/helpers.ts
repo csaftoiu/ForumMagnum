@@ -204,6 +204,13 @@ async function pollPangramTask(taskId: string, key: string, deadline: number): P
   throw error;
 }
 
+/**
+ * Automatic evaluations (on publish, and the retry cron) skip without a
+ * Pangram key; otherwise each would log a failure. A moderator's manual
+ * check still runs and reports the missing key.
+ */
+export const isPangramConfigured = () => !!process.env.PANGRAM_API_KEY;
+
 export async function getPangramEvaluationForText(
   text: string,
   model: PangramModel = DEFAULT_PANGRAM_MODEL,

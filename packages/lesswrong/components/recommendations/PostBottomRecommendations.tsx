@@ -126,7 +126,7 @@ const PostBottomRecommendations = ({post, hasTableOfContents, ssr = false}: {
                 </AnalyticsContext>
               </div>
             }
-            <div className={classes.section}>
+            {(curatedAndPopularLoading || !!curatedAndPopularPosts?.length) && <div className={classes.section}>
               <div className={classes.sectionHeading}>
                 Curated and popular this week
               </div>
@@ -136,7 +136,7 @@ const PostBottomRecommendations = ({post, hasTableOfContents, ssr = false}: {
               <AnalyticsContext pageSubSectionContext="curatedAndPopular">
                 {curatedAndPopularPosts?.map((post) => <PostsItem key={post._id} post={post} />)}
               </AnalyticsContext>
-            </div>
+            </div>}
           </div>
       </div>
     </AnalyticsContext>

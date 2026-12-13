@@ -136,5 +136,8 @@ export async function getUsersToNotifyAboutEvent(post: DbPost | DbInsertion<DbPo
 }
 
 export async function bellNotifyEmailVerificationRequired (user: DbUser, context: ResolverContext) {
+  // Each subscription change while unverified asks again; one reminder is enough.
+  const existing = await Notifications.findOne({ userId: user._id, type: 'emailVerificationRequired', deleted: false });
+  if (existing) return;
   await createNotifications({ context, userIds: [user._id], notificationType: 'emailVerificationRequired', documentType: null, documentId: null});
 }

@@ -65,6 +65,9 @@ const nextConfig: NextConfig = {
       'process.env.FORUM_TYPE': process.env.FORUM_TYPE ?? 'LessWrong',
       ...(process.env.VERCEL_DEPLOYMENT_ID ? { 'process.env.VERCEL_DEPLOYMENT_ID': 'true' } : {}),
       ...(process.env.HOCUSPOCUS_URL ? { 'process.env.NEXT_PUBLIC_HOCUSPOCUS_URL': process.env.HOCUSPOCUS_URL } : {}),
+      // isElasticEnabled() runs in the browser too; without this the client
+      // thinks search is on while the server has it off.
+      ...(process.env.private_elasticsearch_disableElastic ? { 'process.env.private_elasticsearch_disableElastic': process.env.private_elasticsearch_disableElastic } : {}),
     },
   },
   // The post page cache renders once for every logged-out visitor, crawlers
@@ -84,6 +87,10 @@ const nextConfig: NextConfig = {
     // LW/AF metadata intentionally reads request headers and cookies. Only
     // validate instant navigations for routes that explicitly opt in.
     instantInsights: { validationLevel: 'manual-warning' },
+    // Each build worker holds its own copy of the server bundle, so worker
+    // count drives peak build memory. Vercel's 8 GB build machine runs out of
+    // memory at 3 workers; NEXT_BUILD_CPUS caps it there.
+    ...(process.env.NEXT_BUILD_CPUS ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
     serverSourceMaps: true,
     turbopackFileSystemCacheForDev: true,
   },

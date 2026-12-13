@@ -36,7 +36,7 @@ export async function requestReCaptcha() {
  * but it will still work outside GDPR countries at least.
  */
 export async function initReCaptcha() {
-  if (isServer || !reCaptchaRequested || reCaptchaInitialized) {
+  if (isServer || !reCaptchaSiteKey || !reCaptchaRequested || reCaptchaInitialized) {
     return;
   }
 

@@ -1,14 +1,23 @@
 import type { EditorTypeString } from '@/components/editor/Editor';
 
+// Relative, so the link stays on whichever site this is.
+const newEditorHint = `If you want to use our new editor, go to /account?tab=preferences and disable "Use Markdown editor".`;
+
+// The new editor needs the collaboration server. Without one, Markdown is the
+// only post editor, so there is nothing to switch to.
+const markdownPlaceholder = () => process.env.NEXT_PUBLIC_HOCUSPOCUS_URL
+  ? `Markdown editor enabled.  ${newEditorHint}`
+  : 'Write in Markdown.';
+
 
 export const getDefaultEditorPlaceholder = (editorType: EditorTypeString = 'lexical') => {
   switch (editorType) {
     case 'lexical':
       return `Type here! Use '/' for editor commands.`;
     case 'markdown':
-      return 'Markdown editor enabled.  If you want to use our new editor, go to https://www.lesswrong.com/account?tab=preferences and disable "Use Markdown editor".';
+      return markdownPlaceholder();
     default:
-      return `If you want to use our new editor, go to https://www.lesswrong.com/account?tab=preferences and disable "Use Markdown editor".`;
+      return newEditorHint;
   }
 };
 
@@ -17,9 +26,9 @@ export const getCommentEditorPlaceholder = (editorType: EditorTypeString) => {
     case 'lexical':
       return `Type here! Use '/' for editor commands.`;
     case 'markdown':
-      return 'Markdown editor enabled.  If you want to use our new editor, go to https://www.lesswrong.com/account?tab=preferences and disable "Use Markdown editor".';
+      return markdownPlaceholder();
     default:
-      return `If you want to use our new editor, go to https://www.lesswrong.com/account?tab=preferences and disable "Use Markdown editor".`;
+      return newEditorHint;
   }
 };
 

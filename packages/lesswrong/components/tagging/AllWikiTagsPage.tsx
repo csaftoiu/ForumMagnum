@@ -1,12 +1,12 @@
 "use client";
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { AnalyticsContext, useTracking } from "../../lib/analyticsEvents";
 import { useLocation } from '../../lib/routeUtil';
 import { defineStyles, useStyles } from '../hooks/useStyles';
 import SearchIcon from '@/lib/vendor/@material-ui/icons/src/Search';
 import { InstantSearch } from '../../lib/utils/componentsWithChildren';
 import { Configure, SearchBox, connectStateResults } from 'react-instantsearch-dom';
-import { getSearchIndexName, getSearchClient } from '../../lib/search/searchUtil';
+import { getSearchIndexName, getSearchClient, isSearchEnabled } from '../../lib/search/searchUtil';
 import { useCaptureSearchStateChange } from '../search/useSearchAnalytics';
 import { ArbitalLogo } from '../icons/ArbitalLogo';
 import { filterNonnull } from '@/lib/utils/typeGuardUtils';
@@ -57,6 +57,7 @@ const styles = defineStyles("AllWikiTagsPage", (theme: ThemeType) => ({
     }
   },
   titleClass: {
+    fontFamily: theme.palette.fonts.headerStack,
     fontSize: "4rem",
     fontWeight: 300,
     marginBottom: 0,
@@ -301,6 +302,27 @@ const AllWikiTagsPage = () => {
     captureSearchState(searchState);
   };
 
+  const renderTagGroups = useCallback((searchTagIds: string[] | null) => (
+    <AnalyticsContext searchQuery={currentQuery}>
+    <div className={classes.mainContent}>
+      {priorityTags.map((tag: ConceptItemFragment) => (
+        tag && <WikiTagGroup
+          key={tag._id}
+          coreTag={tag}
+          searchTagIds={searchTagIds}
+          showArbitalIcons={isArbitalRedirect}
+        />
+      ))}
+      <WikiTagGroup
+        coreTag={uncategorizedRootTag}
+        searchTagIds={searchTagIds}
+        showArbitalIcons={isArbitalRedirect}
+        noLinkOrHoverOnTitle
+      />
+    </div>
+    </AnalyticsContext>
+  ), [currentQuery, priorityTags, isArbitalRedirect, classes]);
+
   const CustomStateResults = useMemo(() => connectStateResults(({ searchResults, isSearchStalled }) => {
     const hits = (searchResults && searchResults.hits) || [];
     const tagIds = hits.map(hit => hit.objectID);
@@ -311,27 +333,8 @@ const AllWikiTagsPage = () => {
       return <Loading />;
     }
 
-    return (
-      <AnalyticsContext searchQuery={currentQuery}>
-      <div className={classes.mainContent}>
-        {priorityTags.map((tag: ConceptItemFragment) => (
-          tag && <WikiTagGroup
-            key={tag._id}
-            coreTag={tag}
-            searchTagIds={currentQuery ? tagIds : null}
-            showArbitalIcons={isArbitalRedirect}
-          />
-        ))}
-        <WikiTagGroup
-          coreTag={uncategorizedRootTag}
-          searchTagIds={currentQuery ? tagIds : null}
-          showArbitalIcons={isArbitalRedirect}
-          noLinkOrHoverOnTitle
-        />
-      </div>
-      </AnalyticsContext>
-    );
-  }), [currentQuery, priorityTags, isArbitalRedirect, classes]);
+    return renderTagGroups(currentQuery ? tagIds : null);
+  }), [currentQuery, priorityTags, renderTagGroups]);
 
   return (
     <AnalyticsContext pageContext="allWikiTagsPage">
@@ -346,7 +349,7 @@ const AllWikiTagsPage = () => {
             </div>
 
             <div className={classes.searchContainer}>
-              <InstantSearch
+              {!isSearchEnabled() ? renderTagGroups(null) : <InstantSearch
                 indexName={getSearchIndexName('Tags')}
                 searchClient={getSearchClient()}
                 onSearchStateChange={handleSearchStateChange}
@@ -364,7 +367,7 @@ const AllWikiTagsPage = () => {
                   />
                 )}
                 <CustomStateResults />
-              </InstantSearch>
+              </InstantSearch>}
             </div>
           </div>
         </div>

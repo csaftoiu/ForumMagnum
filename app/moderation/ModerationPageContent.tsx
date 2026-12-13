@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from 'react';
+import { useForumType } from '@/components/hooks/useForumType';
+import { lessWrongCommunityContentSetting } from '@/lib/instanceSettings';
 import { Link } from '@/lib/reactRouterWrapper';
 import { userGetProfileUrlFromSlug } from '@/lib/collections/users/helpers';
 import { postGetPageUrl } from '@/lib/collections/posts/helpers';
@@ -731,6 +733,7 @@ export default function ModerationPageContent(props: Props) {
   } = props;
 
   const classes = useStyles(styles);
+  const { forumType } = useForumType();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const rateLimitOptions = { showExpiredRateLimits, showNewUserRateLimits };
   const deletedCommentOptions = { hideAdminDeletions, hideSelfDeletions };
@@ -850,7 +853,8 @@ export default function ModerationPageContent(props: Props) {
 
       <div className={classes.topSectionsContainer}>
         <div>
-          <div className={classes.essay}>
+          {/* LessWrong's own policy; other sites write theirs as moderator posts. */}
+          {lessWrongCommunityContentSetting.get(forumType) && <div className={classes.essay}>
             <h2 className={classes.essayTitle}>Moderation Principles and Process</h2>
             <p>LessWrong is trying to cultivate a specific culture. The best pointers towards that culture are the <Link to="/rationality">LessWrong Sequences</Link> and the <Link to="/posts/LbbrnRvc9QwjJeics/new-user-s-guide-to-lesswrong">New User Guide</Link>.</p>
             <p>LessWrong operates under benevolent dictatorship of the Lightcone Infrastructure team, under its current CEO <Link to="/users/habryka4">habryka</Link>. It is not a democracy. For some insight into our moderation philosophy see <Link to="/posts/tscc3e5eujrsEeFN4/well-kept-gardens-die-by-pacifism">"Well Kept Gardens Die By Pacifism"</Link>.</p>
@@ -859,7 +863,7 @@ export default function ModerationPageContent(props: Props) {
             <p>Not all moderation on LessWrong is done by the moderators. Authors with enough upvoted content on the site can moderate their own posts.</p>
             <p>Below are some of the top-level posts that explain the moderation guidelines on the site. On the right, you will find recent moderation comments by moderators, showing you examples of what moderator intervention looks like.</p>
             <p>Beyond that, this page will show you all moderation actions and bans taken across the site by anyone, including any deleted content (unless the moderators explicitly deleted it in a way that would hide it from this page, which we do in cases like doxxing).</p>
-          </div>
+          </div>}
 
           {/* Moderator Posts */}
           {moderatorPosts.length > 0 && (

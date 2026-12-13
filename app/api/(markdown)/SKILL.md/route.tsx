@@ -1,4 +1,6 @@
 import { getSiteUrlFromReq } from "@/server/utils/getSiteUrl";
+import type { ForumTypeString } from "@/lib/instanceSettings";
+import { adaptSkillMarkdownToSite } from "./skillForSite";
 import { NextRequest } from "next/server";
 import { CENTRAL_COLUMN_WIDTH } from "@/components/posts/PostsPage/constants";
 import {
@@ -17,7 +19,12 @@ const floatDesktopWidths = IFRAME_WIDGET_FLOAT_WIDTHS
   .map((width) => `width ${width}: ${getFloatedWidgetWidthInWideColumn(width)}px`)
   .join("; ");
 
-export const markdownApiDocumentationMarkdown = (urlPrefix: string) => `---
+// Defaults to the LessWrong forum type, as the callers have no request
+// context for it; on a fork, both forum types read that fork's settings.
+export const markdownApiDocumentationMarkdown = (urlPrefix: string, forumType: ForumTypeString = "LessWrong") =>
+  adaptSkillMarkdownToSite(lessWrongSkillMarkdown(urlPrefix), forumType);
+
+const lessWrongSkillMarkdown = (urlPrefix: string) => `---
 name: lesswrong
 version: 2.0.0
 description: APIs for reading content on LessWrong, and helping users edit posts they share with an agent.

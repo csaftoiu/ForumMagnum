@@ -7,7 +7,8 @@ import { getSentry } from "@/lib/sentryWrapper";
 const Sentry = getSentry();
 
 Sentry?.init({
-  dsn: "https://1ab1949fc8d04608b43132f37bb2a1b0@o195791.ingest.us.sentry.io/1301611",
+  // Unset means no reporting. The upstream DSN is LessWrong's Sentry project.
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN || undefined,
   environment: process.env.NODE_ENV ?? "development",
   integrations: [
     Sentry.dedupeIntegration(),

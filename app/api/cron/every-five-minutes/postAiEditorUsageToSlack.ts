@@ -155,6 +155,8 @@ function getReportedEnvironments(): string[] {
 }
 
 export async function postAiEditorUsageToSlack() {
+  // No Slack bot, nowhere to post: skip before the analytics check logs an error.
+  if (!process.env.AMANUENSIS_SLACK_BOT_TOKEN) return;
   const connection = getAnalyticsConnection();
   if (!connection) {
     // eslint-disable-next-line no-console

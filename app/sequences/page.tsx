@@ -4,6 +4,7 @@ import { getDefaultMetadata, getPageTitleFields } from "@/server/pageMetadata/sh
 import type { Metadata } from "next";
 import merge from "lodash/merge";
 import RouteRoot from "@/components/layout/RouteRoot";
+import LessWrongOnlyLayout from "@/components/layout/LessWrongOnlyLayout";
 import { assertRouteAttributes } from "@/lib/routeChecks/assertRouteAttributes";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,8 +19,12 @@ assertRouteAttributes("/sequences", {
   hasMarkdownVersion: false,
 });
 
+// /sequences itself is LessWrong's Rationality: A-Z; /sequences/[_id] is any
+// user's sequence, so only this page is LessWrong-only.
 export default function Page() {
-  return <RouteRoot>
-    <CoreSequences />
-  </RouteRoot>
+  return <LessWrongOnlyLayout>
+    <RouteRoot>
+      <CoreSequences />
+    </RouteRoot>
+  </LessWrongOnlyLayout>
 }

@@ -5,7 +5,8 @@ import classNames from "classnames";
 import { EditablePost, PostSubmitMeta, extractGoogleDocId, googleDocIdToUrl, postGetEditUrl, postGetAbsoluteEditUrl, userCanEditPostSharingSettings } from "@/lib/collections/posts/helpers";
 import { postStatusLabels, MODERATION_GUIDELINES_OPTIONS } from "@/lib/collections/posts/constants";
 import { getDefaultEditorPlaceholder } from "@/lib/editor/defaultEditorPlaceholder";
-import { hasGoogleDocImportSetting } from "@/lib/instanceSettings";
+import { hasGoogleDocImportSetting, lessWrongCommunityContentSetting, siteNameWithArticleSetting } from "@/lib/instanceSettings";
+import { getSiteUrl } from "@/lib/vulcan-lib/utils";
 import { getVotingSystems } from "@/lib/voting/getVotingSystem";
 import { userIsAdmin, userIsAdminOrMod, userIsMemberOf } from "@/lib/vulcan-users/permissions";
 import { userCanUseSharing } from "@/lib/betas";
@@ -824,11 +825,11 @@ const STICKY_PRIORITIES: Record<number, string> = {
 };
 
 const CLAUDE_BUTTON_TOOLTIP_ENABLED = "Opens a new conversation in claude.ai with our default feedback prompt.  If you change it, you need to explicitly tell Claude to leave feedback in the editor, or it will respond to you in chat.  (We can't do this for you since it's treated as a prompt injection.)";
-const CLAUDE_BUTTON_TOOLTIP_DISABLED = "Click \"Connect Claude to LW Docs\" below to enable this button.";
+const CLAUDE_BUTTON_TOOLTIP_DISABLED = "Click \"Connect Claude\" below to enable this button.";
 
 function getFeedbackQuery(postId: string, linkSharingKey: string | undefined, forumType: ForumTypeString) {
   const postUrl = postGetAbsoluteEditUrl(postId, forumType, linkSharingKey);
-  return `I'm writing a post on LessWrong, at ${postUrl} and documentation for interacting with the site's API is at https://www.lesswrong.com/api/SKILL.md.`;
+  return `I'm writing a post on ${siteNameWithArticleSetting.get(forumType)}, at ${postUrl} and documentation for interacting with the site's API is at ${getSiteUrl(forumType)}api/SKILL.md.`;
 }
 
 function AccordionSection({ title, defaultOpen = false, children, className, contentClassName }: {
@@ -980,7 +981,7 @@ function ClaudeConnectionStatus({ currentUser, postId }: { currentUser: UsersCur
       }}
     >
       <ClaudeSparkIcon className={classNames(classes.claudeOnboardingIcon, classes.claudeOnboardingIconDisconnected)} />
-      Connect Claude to LW Docs
+      Connect Claude
     </button>
   );
 }
@@ -1870,7 +1871,7 @@ const EditorSettingsSidebar = ({
       </div>
       }
 
-      {mode === "settings" && <Link to={tagGetUrl({ slug: "guide-to-the-lesswrong-editor" })} className={classes.editorGuideLink}>
+      {mode === "settings" && lessWrongCommunityContentSetting.get(forumType) && <Link to={tagGetUrl({ slug: "guide-to-the-lesswrong-editor" })} className={classes.editorGuideLink}>
         <ForumIcon icon="QuestionMarkCircle" className={classes.editorGuideIcon} />
         Editor Guide
       </Link>}

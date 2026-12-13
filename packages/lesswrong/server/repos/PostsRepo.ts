@@ -95,7 +95,7 @@ const aiDigestPostAuthorExpression = (postAlias: string, userAlias: string) => `
   WHEN ${postAlias}."hideAuthor" THEN 'Anonymous'
   ELSE concat_ws(
     ', ',
-    COALESCE(${userAlias}."displayName", ${postAlias}.author, 'LessWrong contributor'),
+    COALESCE(${userAlias}."displayName", ${postAlias}.author, 'Anonymous contributor'),
     NULLIF((
       SELECT string_agg(coauthor."displayName", ', ' ORDER BY coauthor_ids.position)
       FROM unnest(${postAlias}."coauthorUserIds") WITH ORDINALITY AS coauthor_ids("userId", position)
@@ -1230,7 +1230,7 @@ class PostsRepo extends AbstractRepo<"Posts"> {
     return this.getRawDb().manyOrNone<AiDigestReaderAffinityRow>(`
       -- PostsRepo.getAiDigestReaderTopAuthors
       SELECT
-        COALESCE(u."displayName", p.author, 'LessWrong contributor') AS name,
+        COALESCE(u."displayName", p.author, 'Anonymous contributor') AS name,
         COUNT(DISTINCT rs."postId")::INT AS reads
       FROM "ReadStatuses" rs
       INNER JOIN "Posts" p ON p."_id" = rs."postId"
@@ -1374,7 +1374,7 @@ class PostsRepo extends AbstractRepo<"Posts"> {
           target_post.title,
           CASE
             WHEN ufe."collectionName" = 'Comments'
-              THEN COALESCE(target_comment_author."displayName", 'LessWrong contributor')
+              THEN COALESCE(target_comment_author."displayName", 'Anonymous contributor')
             WHEN ufe."collectionName" = 'Posts'
               THEN ${aiDigestPostAuthorExpression("target_post", "target_post_author")}
           END AS author,

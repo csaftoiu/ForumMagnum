@@ -21,6 +21,10 @@ import { conversationGetPageUrl } from "@/lib/collections/conversations/helpers"
 import uniqBy from "lodash/uniqBy";
 import { APPEAL_REASONS, type AppealReason, type CommonMisunderstanding } from "@/lib/collections/rejectionAppeals/appealReasons";
 import { breakpoints } from "@/lib/breakpoints";
+import { useForumType } from '@/components/hooks/useForumType';
+import { lessWrongCommunityContentSetting, siteNameWithArticleSetting } from '@/lib/instanceSettings';
+
+const useSiteName = () => siteNameWithArticleSetting.get(useForumType().forumType);
 
 const RejectionReviewQuery = gql(`
   query RejectionAppealPageQuery($postId: String, $commentId: String) {
@@ -329,26 +333,27 @@ const AppealedContentHeader = ({ item }: { item: AppealedItem }) => {
 
 const IntroSection = ({ contentType }: { contentType: ContentType }) => {
   const classes = useStyles(styles);
+  const siteName = useSiteName();
   return <div>
     <p className={classNames(classes.paragraph, classes.leadParagraph)}>
-      Thank you for attempting to contribute to LessWrong. We're sorry your {contentType} was rejected. We know
+      Thank you for attempting to contribute to {siteName}. We're sorry your {contentType} was rejected. We know
       that's frustrating, especially when you've put real work into something.
     </p>
     <p className={classes.paragraph}>
-      As moderators of LessWrong, we face difficult tradeoffs in encouraging new submissions, maintaining quality
-      standards, and preserving LessWrong's unique and special norms for research and discussion. We very much want
+      As moderators of {siteName}, we face difficult tradeoffs in encouraging new submissions, maintaining quality
+      standards, and preserving {siteName}'s norms for research and discussion. We very much want
       to approve good new content!
     </p>
     <p className={classes.paragraph}>
-      A rejection of your content is not necessarily a harsh criticism of your work. LessWrong is a very particular
+      A rejection of your content is not necessarily a harsh criticism of your work. {siteName} is a very particular
       place with specific communication norms. Also a number of our rules for first submissions are about reducing
       the time required for moderators to vet content so we can process new submissions quickly rather than about
       the content necessarily being bad.
     </p>
     <p className={classes.paragraph}>
       Overall, users who have been regular readers on the site for a while are much more likely to have their content
-      approved compared to those only discovering LessWrong recently and seeking to post immediately. It takes time to
-      understand LessWrong and often the best response to a rejection is to spend more time reading on the site.
+      approved compared to those only discovering {siteName} recently and seeking to post immediately. It takes time to
+      understand {siteName} and often the best response to a rejection is to spend more time reading on the site.
     </p>
     <p className={classes.mutedParagraph}>
       A rejection isn't a ban, and we usually allow for several attempts to submit content before disallowing
@@ -377,8 +382,10 @@ function getReadingLinkSeparator(index: number, count: number): string {
 
 const RereadMessageStep = ({ number, item, reasons }: { number: number, item: AppealedItem, reasons: AppealReason[] }) => {
   const classes = useStyles(styles);
+  const { forumType } = useForumType();
   const readingLinks = [
-    { title: "New User's Guide", url: "/posts/LbbrnRvc9QwjJeics/new-user-s-guide-to-lesswrong" },
+    // The guide is a LessWrong post.
+    ...(lessWrongCommunityContentSetting.get(forumType) ? [{ title: "New User's Guide", url: "/posts/LbbrnRvc9QwjJeics/new-user-s-guide-to-lesswrong" }] : []),
     ...uniqBy(reasons.flatMap(reason => reason.policyLink ? [reason.policyLink] : []), policyLink => policyLink.url),
   ];
   return <Step number={number} title="Reread our message">
@@ -420,10 +427,11 @@ const MisunderstandingsStep = ({ number, misunderstandings, acknowledged, onTogg
 
 const ClarificationNote = () => {
   const classes = useStyles(styles);
+  const siteName = useSiteName();
   return <p className={classes.clarificationNote}>
     We apologize that we generally cannot reply to requests for further clarification about why a rejection was made
     due to the volume of submissions and review requests. We attempt to make the rejection reasons comprehensive. Feel
-    free to leave a specific question or two and we <em>might</em> get back to you. As above, reading more of LessWrong
+    free to leave a specific question or two and we <em>might</em> get back to you. As above, reading more of {siteName}
     content is the best way to understand site requirements.
   </p>;
 };

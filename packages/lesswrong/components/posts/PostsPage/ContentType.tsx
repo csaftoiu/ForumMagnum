@@ -7,7 +7,7 @@ import StarIcon from '@/lib/vendor/@material-ui/icons/src/Star';
 import SubjectIcon from '@/lib/vendor/@material-ui/icons/src/Subject';
 import TagIcon from '@/lib/vendor/@material-ui/icons/src/LocalOffer';
 import EventIcon from '@/lib/vendor/@material-ui/icons/src/Event';
-import { forumTitleSetting, siteNameWithArticleSetting } from '../../../lib/instanceSettings';
+import { forumTitleSetting, lessWrongCommunityContentSetting, siteNameWithArticleSetting } from '../../../lib/instanceSettings';
 import { curatedUrl } from '@/components/recommendations/constants';
 import { ForumOptions, forumSelect } from '../../../lib/forumTypeUtils';
 import classNames from 'classnames';
@@ -61,6 +61,10 @@ type ContentTypeRecord = {
 }
 
 export const getContentTypes = (forumType: ForumTypeString): ForumOptions<ContentTypeRecord> => {
+  const siteName = siteNameWithArticleSetting.get(forumType);
+  // The site guide and community page exist only with LessWrong's own content.
+  const hasLessWrongContent = lessWrongCommunityContentSetting.get(forumType);
+  const lwSiteGuide = hasLessWrongContent ? "/posts/5conQhfa4rgb4SaWx/site-guide-personal-blogposts-vs-frontpage-posts" : null;
   return {
     LessWrong: {
       frontpage: {
@@ -73,7 +77,7 @@ export const getContentTypes = (forumType: ForumTypeString): ForumOptions<Conten
             <li>Aiming to explain, rather than persuade</li>
           </ul>
         </React.Fragment>,
-        linkTarget: "/posts/5conQhfa4rgb4SaWx/site-guide-personal-blogposts-vs-frontpage-posts",
+        linkTarget: lwSiteGuide,
         Icon: HomeIcon
       },
       personal: {
@@ -86,12 +90,12 @@ export const getContentTypes = (forumType: ForumTypeString): ForumOptions<Conten
           </div>
           <ul>
             <li>Niche topics</li>
-            <li>Meta-discussion of LessWrong (site features, interpersonal community dynamics)</li>
+            <li>Meta-discussion of {siteName} (site features, interpersonal community dynamics)</li>
             <li>Topics that are difficult to discuss rationally</li>
             <li>Personal ramblings</li>
           </ul>
         </React.Fragment>,
-        linkTarget: "/posts/5conQhfa4rgb4SaWx/site-guide-personal-blogposts-vs-frontpage-posts",
+        linkTarget: lwSiteGuide,
         Icon: PersonIcon
       },
       curated: {
@@ -108,7 +112,7 @@ export const getContentTypes = (forumType: ForumTypeString): ForumOptions<Conten
         tooltipBody: <div>
           An event post.
         </div>,
-        linkTarget: "/community",
+        linkTarget: hasLessWrongContent ? "/community" : null,
         Icon: EventIcon
       },
       shortform: {
@@ -123,7 +127,7 @@ export const getContentTypes = (forumType: ForumTypeString): ForumOptions<Conten
       tags: {
         tooltipTitle: `Wikitag Edits and Discussion`,
         tooltipBody: <div>
-          Wikitag pages, which organize LessWrong posts and concepts in a more
+          Wikitag pages, which organize {siteName} posts and concepts in a more
           durable format.
         </div>,
         Icon: TagIcon,
@@ -153,7 +157,7 @@ export const getContentTypes = (forumType: ForumTypeString): ForumOptions<Conten
           </div>
           <ul>
             <li>Niche topics</li>
-            <li>Meta-discussion of LessWrong (site features, interpersonal community dynamics)</li>
+            <li>Meta-discussion of {siteName} (site features, interpersonal community dynamics)</li>
             <li>Topics that are difficult to discuss rationally</li>
             <li>Personal ramblings</li>
           </ul>
@@ -212,7 +216,7 @@ export const getContentTypes = (forumType: ForumTypeString): ForumOptions<Conten
           </div>
           <ul>
             <li>Niche topics</li>
-            <li>Meta-discussion of LessWrong (site features, interpersonal community dynamics)</li>
+            <li>Meta-discussion of {siteName} (site features, interpersonal community dynamics)</li>
             <li>Topics that are difficult to discuss rationally</li>
             <li>Personal ramblings</li>
           </ul>

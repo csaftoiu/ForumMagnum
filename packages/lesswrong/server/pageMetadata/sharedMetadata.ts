@@ -46,7 +46,7 @@ export async function getDefaultMetadata() {
     description: taglineSetting.get(forumType),
     twitter: {
       description: taglineSetting.get(forumType),
-      images: siteImageSetting.get(forumType),
+      images: siteImageSetting.get(forumType) || undefined,
       card: isSlackLinkExpander(userAgent) ? "summary_large_image" : "summary",
     },
     openGraph: {
@@ -54,7 +54,7 @@ export async function getDefaultMetadata() {
       type: 'article',
       url: getSiteUrl(forumType),
       description: taglineSetting.get(forumType),
-      images: siteImageSetting.get(forumType),
+      images: siteImageSetting.get(forumType) || undefined,
     },
     alternates: {
       canonical: getSiteUrl(forumType),

@@ -4,6 +4,7 @@ import moment from "moment"
 import { TupleSet, UnionOf } from './utils/typeGuardUtils';
 import { memoizeWithExpiration } from './utils/memoizeWithExpiration';
 import { isDevelopment } from './executionEnvironment'; 
+import { annualReviewEnabledSetting } from './instanceSettings';
 
 /* 
 NOTES FOR REVIEW ENDING
@@ -129,6 +130,8 @@ const DEBUG_REVIEW_PHASE_OVERRIDE: ReviewPhase | null = null;
 
 function recomputeReviewPhase(reviewYear?: ReviewYear): ReviewPhase {
   if (DEBUG_REVIEW_PHASE_OVERRIDE) return DEBUG_REVIEW_PHASE_OVERRIDE;
+  // The review is LessWrong-only, so its forum type reads the setting.
+  if (!annualReviewEnabledSetting.get("LessWrong")) return "UNSTARTED";
   
   if (reviewYear && reviewYear !== REVIEW_YEAR) {
     return "COMPLETE"

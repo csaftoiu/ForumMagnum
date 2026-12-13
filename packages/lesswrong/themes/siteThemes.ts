@@ -1,4 +1,5 @@
-import { ForumTypeString } from '@/lib/instanceSettings';
+import { siteThemeSetting, type ForumTypeString } from '@/lib/instanceSettings';
+import { osaiTheme } from './osaiTheme';
 
 export const lessWrongTheme: SiteThemeSpecification = {
   componentPalette: (dark: boolean) => ({
@@ -19,5 +20,6 @@ export const alignmentForumTheme: SiteThemeSpecification = {
 
 export const getSiteTheme = (forumType: ForumTypeString): SiteThemeSpecification => {
   if (forumType === 'AlignmentForum') return alignmentForumTheme;
+  else if (siteThemeSetting.get(forumType) === 'osai') return osaiTheme;
   else return lessWrongTheme;
 }

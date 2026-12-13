@@ -8,10 +8,11 @@ import uniq from 'lodash/uniq';
 import { filterNonnull } from '../../lib/utils/typeGuardUtils';
 import moment from 'moment';
 import { useCurrentUser } from '../common/withUser';
-import { aboutPostIdSetting } from '@/lib/instanceSettings';
+import { aboutPostIdSetting, siteThemeSetting } from '@/lib/instanceSettings';
 import { IsRecommendationContext } from '../dropdowns/posts/PostActions';
 import LoadMore, { LoadMorePlaceholder } from "../common/LoadMore";
 import PostsItem from "./PostsItem";
+import PostCard from "../osai/PostCard";
 import SectionFooter from "../common/SectionFooter";
 import PostsLoading from "./PostsLoading";
 import { gql } from '@/lib/generated/gql-codegen';
@@ -214,15 +215,16 @@ const HomePostsItem = ({ result, pageIndex, emphasizeIfNew }: {
   emphasizeIfNew: boolean,
 }) => {
   const { post, recommId, curated, stickied } = result;
+  const { forumType } = useForumType();
   return <AnalyticsContext postsFeedPageIndex={pageIndex}>
     <IsRecommendationContext.Provider value={!!recommId}>
-      <PostsItem
+      {siteThemeSetting.get(forumType) === 'osai' ? <PostCard post={post} pinned={!!stickied} /> : <PostsItem
         post={post}
         recombeeRecommId={recommId ?? undefined}
         curatedIconLeft={curated ?? undefined}
         emphasizeIfNew={emphasizeIfNew}
         terms={stickied ? stickiedPostTerms : undefined}
-      />
+      />}
     </IsRecommendationContext.Provider>
   </AnalyticsContext>;
 };

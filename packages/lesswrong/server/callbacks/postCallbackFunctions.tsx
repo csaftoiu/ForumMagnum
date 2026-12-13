@@ -6,7 +6,7 @@ import { MOVED_POST_TO_DRAFT, REJECTED_POST } from "@/lib/collections/moderatorA
 import { Posts } from "@/server/collections/posts/collection";
 import { postStatuses } from "@/lib/collections/posts/constants";
 import { TOS_NOT_ACCEPTED_ERROR } from "../fmCrosspost/errors";
-import { isRecombeeRecommendablePost, postIsApproved, postIsPublic } from "@/lib/collections/posts/helpers";
+import { isRecombeeRecommendablePost, postGetAbsolutePageUrl, postIsApproved, postIsPublic } from "@/lib/collections/posts/helpers";
 import { getLatestContentsRevision } from "@/server/collections/revisions/helpers";
 import { subscriptionTypes } from "@/lib/collections/subscriptions/helpers";
 import { isAnyTest, isE2E } from "@/lib/executionEnvironment";
@@ -46,7 +46,7 @@ import { updateNotification } from "../collections/notifications/mutations";
 import { EmailCuratedAuthors } from "../emailComponents/EmailCuratedAuthors";
 import { EventUpdatedEmail } from "../emailComponents/EventUpdatedEmail";
 import { backgroundTask } from "../utils/backgroundTask";
-import { createAutomatedContentEvaluation, rejectionWasReversedByModerator } from "../collections/automatedContentEvaluations/helpers";
+import { createAutomatedContentEvaluation, isPangramConfigured, rejectionWasReversedByModerator } from "../collections/automatedContentEvaluations/helpers";
 import CurationEmails from "../collections/curationEmails/collection";
 import { maybeAutoFrontpagePost } from "../frontpageClassifier/predictions";
 import { escapeHtml } from "@/lib/utils/sanitize";
@@ -756,7 +756,7 @@ export async function sendRejectionPM({ post, currentUser, context }: {post: DbP
   const { Users, Posts } = context;
   const postUser = await Users.findOne({_id: post.userId});
 
-  const rejectedContentLink = `<span>post, <a href="https://lesswrong.com/posts/${post._id}/${post.slug}">${escapeHtml(post.title)}</a></span>`
+  const rejectedContentLink = `<span>post, <a href="${postGetAbsolutePageUrl(post, context.forumType)}">${escapeHtml(post.title)}</a></span>`
 
   let messageContents = getRejectionMessage(rejectedContentLink, post.rejectedReason)
 
@@ -1040,7 +1040,7 @@ function shouldPerformAutomatedContentEvaluationOnPost(post: DbPost, oldPost: Db
   if (post.draft || !oldPost.draft) return false;
 
   // Skip for AF
-  if (context.forumType !== 'LessWrong') return false;
+  if (context.forumType !== 'LessWrong' || !isPangramConfigured()) return false;
 
   // Not for event posts (which can legitimately have trivial bodies)
   if (post.isEvent) return false;

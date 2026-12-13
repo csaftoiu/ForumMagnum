@@ -151,7 +151,7 @@ const getEmbeddingsForComments = async (
 };
 
 export const updateCommentEmbeddings = async (commentId: string, forumType: ForumTypeString) => {
-  if (isAnyTest) {
+  if (isAnyTest || !process.env.VOYAGE_API_KEY) {
     return;
   }
   

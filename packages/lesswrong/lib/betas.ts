@@ -6,7 +6,7 @@
 //
 // Beta-feature test functions must handle the case where user is null.
 
-import { type ForumTypeString, hailboxUrlSetting, isEAForum, userIdsWithAccessToLlmChat } from './instanceSettings';
+import { type ForumTypeString, hailboxUrlSetting, isEAForum, narrationEnabledSetting, userIdsWithAccessToLlmChat } from './instanceSettings';
 import { isAdmin } from "./vulcan-users/permissions";
 import {isFriendlyUI} from '../themes/forumTheme'
 
@@ -26,7 +26,9 @@ const moderatorOrBeta = (user: UsersCurrent|DbUser|null): boolean => moderatorOn
 //////////////////////////////////////////////////////////////////////////////
 
 export const userCanCreateCommitMessages = moderatorOnly;
-export const userHasNarration = shippedFeature;
+// The forum type doesn't matter here: a deployment's forum types share one
+// narration set-up.
+export const userHasNarration: BetaGate = (user) => narrationEnabledSetting.get("LessWrong") && shippedFeature(user);
 export const userCanUseSharing = (user: UsersCurrent|DbUser|null): boolean => !!user;
 // TODO: Consider porting EA tag subscriptions (including new-post notifications) to LW/AF.
 export const userHasNewTagSubscriptions: BetaGate = (user) => isEAForum() ? shippedFeature(user) : disabled(user);

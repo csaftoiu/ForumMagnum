@@ -10,9 +10,11 @@ import { DialogManager } from '@/components/common/withDialog';
 import { CommentBoxManager } from '@/components/hooks/useCommentBox';
 import { ItemsReadContextWrapper } from '@/components/hooks/useRecordPostView';
 import { pBodyStyle } from '../../themes/stylePiping';
-import { googleTagManagerId } from '@/lib/instanceSettings';
+import { googleTagManagerId, siteThemeSetting } from '@/lib/instanceSettings';
+import { osaiNavy } from '../osai/osaiColors';
 import { globalStyles } from '../../themes/globalStyles/globalStyles';
 import { excalidrawFontFaces } from '@/lib/lexical/excalidrawFontFaces';
+import { osaiFontFaces } from '../../themes/osaiTheme';
 import { DisableNoKibitzContextProvider } from '@/components/common/sharedContexts';
 // enable during ACX Everywhere
 // import { HIDE_MAP_COOKIE } from '@/lib/cookies/cookies';
@@ -102,8 +104,9 @@ const styles = defineStyles("Layout", (theme: ThemeType) => ({
       },
       {
         fontFamily: "ETBookRoman",
-        src: "url('https://res.cloudinary.com/lesswrong-2-0/raw/upload/v1723063815/et-book-roman-line-figures_tvofzs.woff') format('woff')",  
+        src: "url('/fonts/et-book-roman-line-figures.woff') format('woff')",
       },
+      ...osaiFontFaces,
       ...excalidrawFontFaces,
     ],
     // Hide the CKEditor table alignment menu
@@ -201,6 +204,8 @@ const Layout = ({children}: {
   // Cream-background routes force a cream header with !important in pageBackground.css, which would leave white header text on cream
   if (isBlackBarTitle || (isLW && petrovDayRitualActive && !routeHasCreamBackground(prerenderablePathname))) {
     headerBackgroundColor = 'rgba(0, 0, 0, 0.7)';
+  } else if (siteThemeSetting.get(forumType) === 'osai') {
+    headerBackgroundColor = osaiNavy;
   }
 
   // Check whether the current route is one which should have standalone

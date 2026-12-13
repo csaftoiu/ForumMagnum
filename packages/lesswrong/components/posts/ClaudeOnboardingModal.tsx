@@ -11,6 +11,9 @@ import ForumIcon from "../common/ForumIcon";
 import { gql } from "@/lib/generated/gql-codegen";
 import { useTracking } from "@/lib/analyticsEvents";
 import { useRefetchCurrentUser } from "../common/withUser";
+import { useForumType } from "@/components/hooks/useForumType";
+import { siteNameWithArticleSetting } from "@/lib/instanceSettings";
+import { getSiteUrl } from "@/lib/vulcan-lib/utils";
 
 const styles = defineStyles("ClaudeOnboardingModal", (theme: ThemeType) => ({
   content: {
@@ -116,8 +119,8 @@ const getClaudeAccessLinkMutation = gql(`
   }
 `);
 
-function getClaudeConfirmMessage(confirmUrl: string) {
-  return `Please confirm that you can access the LessWrong API by running:\n\ncurl -X POST ${confirmUrl}`;
+function getClaudeConfirmMessage(confirmUrl: string, siteName: string) {
+  return `Please confirm that you can access the ${siteName} API by running:\n\ncurl -X POST ${confirmUrl}`;
 }
 
 const ClaudeOnboardingModal = ({
@@ -128,6 +131,8 @@ const ClaudeOnboardingModal = ({
   postId: string;
 }) => {
   const classes = useStyles(styles);
+  const { forumType } = useForumType();
+  const siteName = siteNameWithArticleSetting.get(forumType);
   const { captureEvent } = useTracking();
   const refetchCurrentUser = useRefetchCurrentUser();
   const [confirmUrl, setConfirmUrl] = useState<string | null>(null);
@@ -154,7 +159,7 @@ const ClaudeOnboardingModal = ({
   }, []);
 
   const claudeConfirmLink = confirmUrl
-    ? `https://www.claude.ai/new?q=${encodeURIComponent(getClaudeConfirmMessage(confirmUrl))}`
+    ? `https://www.claude.ai/new?q=${encodeURIComponent(getClaudeConfirmMessage(confirmUrl, siteName))}`
     : null;
 
   return (
@@ -162,7 +167,7 @@ const ClaudeOnboardingModal = ({
       <div className={classes.content}>
         <div className={classes.title}>
           <ClaudeSparkIcon className={classes.claudeIcon} />
-          Connect Claude to LessWrong
+          Connect Claude to {siteName}
         </div>
 
         <div className={classes.instructions}>
@@ -178,7 +183,7 @@ const ClaudeOnboardingModal = ({
                 Claude settings
               </a>
               , ensure "Allow network egress" is toggled on, and add{" "}
-              <code>www.lesswrong.com</code> to "Additional allowed
+              <code>{new URL(getSiteUrl(forumType)).host}</code> to "Additional allowed
               domains".
               <CloudinaryImage2
                 publicId="claude_onboarding_orange_wswu5o"

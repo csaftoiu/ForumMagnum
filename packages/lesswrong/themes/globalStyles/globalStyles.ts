@@ -19,6 +19,8 @@ const clearStyle = (theme: ThemeType) => ({
   body: {
     margin: 0,
     color: theme.palette.text.maxIntensity,
+    // Without this, text no component styles falls back to the browser's Times.
+    fontFamily: theme.palette.fonts.sansSerifStack,
     "@media print": {
       background: theme.palette.panelBackground.default,
     },

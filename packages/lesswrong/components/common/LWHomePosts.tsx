@@ -11,7 +11,7 @@ import { useCurrentTime } from '../../lib/utils/timeUtil';
 import { AllowHidingFrontPagePostsContext } from '../dropdowns/posts/PostActions';
 import classNames from 'classnames';
 import {useUpdateCurrentUser} from "../hooks/useUpdateCurrentUser";
-import { PostFeedDetails, homepagePostFeedsSetting, frontpageDaysAgoCutoffSetting } from '@/lib/instanceSettings';
+import { PostFeedDetails, homepagePostFeedsSetting, frontpageDaysAgoCutoffSetting, siteThemeSetting } from '@/lib/instanceSettings';
 import { useContinueReading } from '../recommendations/withContinueReading';
 import { userIsAdmin } from '../../lib/vulcan-users/permissions';
 import TabPicker, { TabRecord } from './TabPicker';
@@ -633,7 +633,7 @@ const LWHomePosts = ({ children, }: {
               active={postsListDebugVisible}
               onClick={() => setPostsListDebugVisible(!postsListDebugVisible)}
             />}
-            {showInlineTabSettingsButton && inlineTabSettingsButton}
+            {showInlineTabSettingsButton && (currentUser || siteThemeSetting.get(forumType) !== 'osai') && inlineTabSettingsButton}
           </div>
         </div>
         {settings}
@@ -646,7 +646,7 @@ const LWHomePosts = ({ children, }: {
               {/* Frustratingly, the AnalyticsContext update doesn't update upon switching tab so it's necessary to have a wrapper around each section individually, could be investigated further */}
               {(selectedTab === 'forum-classic') && <AnalyticsContext feedType={selectedTab}>
                 <HomePostsList algorithm={'forum-classic'} settings={{ filterSettings, algoActivityFactor }}>
-                  <Link to={"/allPosts"}>{advancedSortingText}</Link>
+                  <Link to={"/allPosts"}>{siteThemeSetting.get(forumType) === 'osai' ? 'See all posts' : advancedSortingText}</Link>
                 </HomePostsList>
               </AnalyticsContext>}
               

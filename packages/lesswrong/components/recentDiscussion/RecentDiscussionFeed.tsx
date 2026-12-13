@@ -4,7 +4,7 @@ import { registerComponent } from '../../lib/vulcan-lib/components';
 import { useCurrentUser } from '../common/withUser';
 import { useGlobalKeydown } from '../common/withGlobalKeydown';
 import { AnalyticsContext } from '../../lib/analyticsEvents';
-import { showSubscribeReminderInFeed } from '@/lib/instanceSettings';
+import { hasEventsSetting, showSubscribeReminderInFeed } from '@/lib/instanceSettings';
 import { ObservableQuery } from '@apollo/client';
 import RecentDiscussionThread from "./RecentDiscussionThread";
 import RecentDiscussionTag from "./RecentDiscussionTag";
@@ -168,7 +168,7 @@ const RecentDiscussionFeed = ({
 
               subscribeReminder: subscribeReminderRenderer,
               meetupsPoke: {
-                render: () => <MeetupsPokeComponent />
+                render: () => hasEventsSetting.get(forumType) ? <MeetupsPokeComponent /> : null
               },
             }}
           />

@@ -166,12 +166,19 @@ class UsersRepo extends AbstractRepo<"Users"> {
     `, [userId, hashedPassword]);
   }
 
-  verifyEmail(userId: string): Promise<null> {
-    return this.none(`
+  async verifyEmail(userId: string): Promise<null> {
+    await this.none(`
       -- UsersRepo.verifyEmail
       UPDATE "Users"
       SET emails[1] = jsonb_set(emails[1], '{verified}', 'true'::JSONB, true)
       WHERE _id = $1
+    `, [userId]);
+    // The "verify your email" bell notifications are now stale.
+    return this.none(`
+      -- UsersRepo.verifyEmail clearNotifications
+      UPDATE "Notifications"
+      SET deleted = TRUE
+      WHERE "userId" = $1 AND type = 'emailVerificationRequired' AND NOT deleted
     `, [userId]);
   }
 

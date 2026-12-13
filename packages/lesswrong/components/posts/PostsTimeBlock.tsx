@@ -58,6 +58,7 @@ const styles = defineStyles('PostsTimeBlock', (theme: ThemeType) => ({
     marginTop: 6,
   },
   noPosts: {
+    ...theme.typography.commentStyle,
     marginLeft: 23,
     color: theme.palette.text.dim
   },

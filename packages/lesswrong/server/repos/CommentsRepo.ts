@@ -957,7 +957,7 @@ class CommentsRepo extends AbstractRepo<"Comments"> {
       -- CommentsRepo.getAiDigestQuickTakeCandidates
       SELECT
         c."_id" AS "commentId",
-        COALESCE(u."displayName", c.author, 'LessWrong contributor') AS author,
+        COALESCE(u."displayName", c.author, 'Anonymous contributor') AS author,
         c."postedAt",
         c."baseScore",
         r.html,
@@ -991,7 +991,7 @@ class CommentsRepo extends AbstractRepo<"Comments"> {
       -- CommentsRepo.getAiDigestPastQuickTakeOutcomes
       SELECT
         c."_id" AS "commentId",
-        COALESCE(u."displayName", c.author, 'LessWrong contributor') AS author,
+        COALESCE(u."displayName", c.author, 'Anonymous contributor') AS author,
         c."postedAt",
         r.html,
         upvote.liked,
@@ -1169,7 +1169,7 @@ class CommentsRepo extends AbstractRepo<"Comments"> {
         c."parentCommentId",
         p.title AS "postTitle",
         p."baseScore" AS "postBaseScore",
-        COALESCE(u."displayName", c.author, 'LessWrong contributor') AS author,
+        COALESCE(u."displayName", c.author, 'Anonymous contributor') AS author,
         c."postedAt",
         c."baseScore",
         c.html,

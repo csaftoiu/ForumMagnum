@@ -1,6 +1,8 @@
 import React from 'react';
 import { getAllTagsPath } from '@/lib/pathConstants';
 import { useForumType } from '@/components/hooks/useForumType';
+import { lessWrongCommunityContentSetting } from '@/lib/instanceSettings';
+import CoreMenuItems from './CoreMenuItems';
 
 import { compassIcon } from '../../icons/compassIcon';
 import { questionsGlobeIcon } from '../../icons/questionsGlobeIcon';
@@ -93,7 +95,8 @@ const AlignmentForumMenuItems = () => <>
 </>;
 
 const TabNavigationMenuItems = () => {
-  const { isAF } = useForumType();
+  const { isAF, forumType } = useForumType();
+  if (!lessWrongCommunityContentSetting.get(forumType)) return <CoreMenuItems />;
   return isAF ? <AlignmentForumMenuItems /> : <LessWrongMenuItems />;
 };
 

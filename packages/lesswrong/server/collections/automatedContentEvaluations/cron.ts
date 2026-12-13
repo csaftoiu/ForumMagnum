@@ -1,7 +1,7 @@
 import { captureException } from '@/lib/sentryWrapper';
 import type { ForumTypeString } from '@/lib/instanceSettings';
 import { createAnonymousContext } from '@/server/vulcan-lib/createContexts';
-import { createAutomatedContentEvaluation } from './helpers';
+import { createAutomatedContentEvaluation, isPangramConfigured } from './helpers';
 
 // The delay lets the publish-time check finish; the cutoff caps retries of content that always fails.
 const RETRY_FROM_MS = 5 * 60 * 1000;
@@ -10,7 +10,7 @@ const MAX_RETRIES_PER_RUN = 20;
 
 export async function retryMissingPangramEvaluations(forumType: ForumTypeString): Promise<void> {
   // Matches the publish-time check.
-  if (forumType !== 'LessWrong') return;
+  if (forumType !== 'LessWrong' || !isPangramConfigured()) return;
 
   const context = createAnonymousContext({ forumType });
   const now = Date.now();

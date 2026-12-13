@@ -198,7 +198,7 @@ export const homepagePostFeedsSetting = new PublicInstanceSetting<PostFeedDetail
     {
       'name': 'forum-classic',
       'label': 'Latest',
-      'description': 'The classic LessWrong frontpage algorithm that combines karma with time discounting, plus any tag-based weighting if applied.',
+      'description': 'The classic frontpage algorithm that combines karma with time discounting, plus any tag-based weighting if applied.',
     },
     {
       'name': 'forum-bookmarks',
@@ -258,7 +258,9 @@ export const accessTokenSecretSetting = new PublicInstanceSetting<string | null>
   Public Database Settings
 */
 
+// Empty: LessWrong's container must not receive this site's traffic.
 export const googleTagManagerId: string = ""; // Google Tag Manager ID
+// Empty: the upstream key is registered to LessWrong's domains.
 export const reCaptchaSiteKey: string = ""; // ReCaptcha API Key
 // Despite the name, this setting is also used to set the index prefix for Elasticsearch for legacy reasons
 export const algoliaIndexPrefix: string = "test_";
@@ -267,7 +269,10 @@ export const ckEditorUploadUrlSetting = new PublicInstanceSetting<string | null>
 export const ckEditorWebsocketUrlSetting = new PublicInstanceSetting<string | null>('ckEditor.webSocketUrl', null, "optional"); // Websocket URL for CKEditor (for collaboration)
 
 export const hideUnreviewedAuthorCommentsSettings = new PublicInstanceSetting<string | null>('hideUnreviewedAuthorComments', null, "optional"); // Hide comments by unreviewed authors after date provided (prevents spam / flaming / makes moderation easier, but delays new user engagement)
-export const cloudinaryCloudName: string = "lesswrong-2-0"; // Cloud name for cloudinary hosting
+// Cloud name for cloudinary hosting. A constant rather than a setting because
+// it is read in many places without a forum type; NEXT_PUBLIC_ variables are
+// inlined into the client bundle at build time.
+export const cloudinaryCloudName: string = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "lesswrong-2-0";
 
 export const nofollowKarmaThreshold = new PublicInstanceSetting<number>('nofollowKarmaThreshold', 10, "optional"); // Users with less than this much karma have their links marked as nofollow
 
@@ -290,6 +295,40 @@ export const mapboxAPIKeySetting = new PublicInstanceSetting<string | null>('map
 export const isProductionDBSetting = new PublicInstanceSetting<boolean>('isProductionDB', false, "optional");
 
 export const showReviewOnFrontPageIfActive = new PublicInstanceSetting<boolean>('annualReview.showReviewOnFrontPageIfActive', true, "optional");
+// False keeps the Annual Review in its UNSTARTED phase all year.
+export const annualReviewEnabledSetting = new PublicInstanceSetting<boolean>('annualReview.enabled', true, "optional");
+// False replaces LessWrong's own navigation (Library sequences, Community,
+// album, About/FAQ posts) and home-page artwork with a neutral set.
+// How the home page treats personal blogposts for users who haven't changed
+// their filters. "Hidden" relies on moderators promoting posts to the
+// frontpage; a small forum without daily curation wants "Default".
+export const personalBlogDefaultFilterModeSetting = new PublicInstanceSetting<"Hidden" | "Default" | "Reduced">('personalBlogDefaultFilterMode', "Hidden", "optional");
+// Colours and fonts. "osai" swaps LessWrong's for OSAI Defense's (themes/osaiTheme.ts).
+export const siteThemeSetting = new PublicInstanceSetting<"default" | "osai">('siteTheme', "default", "optional");
+// What signed-out visitors see at the top of the home page, above the posts
+// (components/osai/HomeIntro.tsx). Also turns on headings on the login form.
+export const homeIntroSetting = new PublicInstanceSetting<{
+  title: string,
+  text: string,
+  aboutLabel: string,
+  aboutUrl: string,
+} | null>('homeIntro', null, "optional");
+// The organisation's main website, without a trailing slash. Adds its links to
+// the OSAI header and its bills and action links beside the home page posts.
+// The post where new members introduce themselves (components/osai/EmailVerified.tsx).
+export const welcomePostPathSetting = new PublicInstanceSetting<string | null>('welcomePostPath', null, "optional");
+export const mainSiteUrlSetting = new PublicInstanceSetting<string | null>('mainSiteUrl', null, "optional");
+// Audio narration of posts (ElevenLabs voices, podcast feeds) and its
+// settings. Off where no narration service is set up.
+export const narrationEnabledSetting = new PublicInstanceSetting<boolean>('narrationEnabled', true, "optional");
+// Cloudflare Turnstile on the sign-up form (components/osai/SignupHumanCheck.tsx).
+export const turnstileSiteKeySetting = new PublicInstanceSetting<string | null>('turnstileSiteKey', null, "optional");
+// LessWrong's rate limits for users who are merely new or not yet upvoted
+// (under 5 karma: 2 posts a week, 3 comments a day). On a young forum where
+// everyone starts near 0 karma they throttle everyone. Limits driven by
+// downvotes stay on either way.
+export const newcomerRateLimitsSetting = new PublicInstanceSetting<boolean>('newcomerRateLimits', true, "optional");
+export const lessWrongCommunityContentSetting = new PublicInstanceSetting<boolean>('lessWrongCommunityContent', true, "optional");
 
 // these are deprecated, but preserved for now in case we want to revert
 // export const annualReviewStart = new PublicInstanceSetting('annualReview.start', "2021-11-30", "optional")
@@ -350,6 +389,7 @@ export const lightconeFundraiserActive = new PublicInstanceSetting<boolean>('lig
 export const postsListViewTypeSetting = new PublicInstanceSetting<string>('posts.viewType', 'list', "optional");
 export const quickTakesMaxAgeDaysSetting = new PublicInstanceSetting<number>('feed.quickTakesMaxAgeDays', 5, "optional");
 
+// Empty: the upstream key belongs to LessWrong's Google account.
 export const mapsAPIKey: string = "";
 
 export const siteImageSetting = new PublicInstanceSetting<string>('siteImage', 'https://res.cloudinary.com/lesswrong-2-0/image/upload/v1654295382/new_mississippi_river_fjdmww.jpg', "optional"); // An image used to represent the site on social media

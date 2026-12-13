@@ -37,7 +37,7 @@ import { createAnonymousContext } from "@/server/vulcan-lib/createContexts";
 import { updateUser } from "../collections/users/mutations";
 import { EmailComment } from "../emailComponents/EmailComment";
 import { backgroundTask } from "../utils/backgroundTask";
-import { createAutomatedContentEvaluation, rejectionWasReversedByModerator } from "@/server/collections/automatedContentEvaluations/helpers";
+import { createAutomatedContentEvaluation, isPangramConfigured, rejectionWasReversedByModerator } from "@/server/collections/automatedContentEvaluations/helpers";
 import { getQuickTakeAutoTagsToApply, getTagBotUserId } from "../languageModels/autoTagCallbacks";
 import { escapeHtml } from "@/lib/utils/sanitize";
 
@@ -941,7 +941,7 @@ export async function maybeCreateAutomatedContentEvaluationForComment(
 ) {
   // Skip running this by default for approved users for now,
   // since comments are much higher volume than posts.
-  if (context.forumType !== 'LessWrong' || userIsApproved(context.currentUser)) {
+  if (context.forumType !== 'LessWrong' || !isPangramConfigured() || userIsApproved(context.currentUser)) {
     return;
   }
 
