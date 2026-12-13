@@ -5,8 +5,13 @@ into the isolated Cloudflare deployment's PostgreSQL 15 + pgvector database.
 It uses the advertised RSS feed first, then the documented Markdown listing,
 post, comment and tag APIs. It reads anonymously, serially, with one second
 between requests. The public listing cap is 100 per endpoint. Known quicktake
-threads and wiki IDs observed on the source's public index are seeded in
-`source.py` because those IDs are not discoverable from the allowed listings.
+threads and wiki IDs are seeded in `source.py`. The
+[source API documentation](https://forum.osaidefense.org/api/SKILL.md) advertises
+single-tag lookup by slug but no public wiki or quicktake index. The
+[source robots policy](https://forum.osaidefense.org/robots.txt) disallows
+crawling, so the import only uses the public feed and documented read APIs.
+New wiki pages and quicktake threads need explicit additions to the seeds.
+The manifest reports this coverage each time.
 
 Install `requirements.txt` into a Python 3.12+ virtual environment on mgmweb.
 After restoring the ForumMagnum schema and provisioning the isolated
@@ -20,7 +25,11 @@ The default run only reads the source. For the isolated writer, set `PGHOST`,
 `PGPORT`, `PGDATABASE=osai_cloudflare`, `PGUSER=osai_cf_import` and
 `PGPASSFILE` (0600) in the process environment. Run the same command with
 `--apply`. A successful run prints the snapshot and the database changes. Use
-the manifest from that run when checking the browser.
+the manifest from that run when checking the browser. Run with `--compare`
+first to check the planned row counts and local-edit guards using the same scoped
+role in a read-only transaction. Apply stops before opening a database
+transaction if comments are truncated or an article references an unknown tag.
+Comments explicitly published without a body are reported and left alone.
 
 The writer preserves public article, thread, comment and known wiki IDs, public
 posting times at the API's published precision, and comment nesting. Wiki
@@ -60,3 +69,34 @@ The browser opens the guest homepage, every imported article and quicktake
 thread, each comment permalink, and the wiki. It checks guest visibility,
 source canonical URLs, visible source links and parent/reply nesting. The
 optional `--chromium` argument points to an existing Chromium binary.
+
+## Refresh sequence
+
+1. In separate clean integration checkouts, fetch the fork and upstream.
+   Merge the fetched `OSAIDefense/ForumMagnum` `master` into the ForumMagnum
+   fork's `main`, and `OSAIDefense/www` `main` into the website fork's
+   `main` using ordinary Git merge commits. Keep both parents, stop on a
+   conflict, and review changes to shared sign-in, Cloudflare settings, mail,
+   contact submission, analytics and other write or network integrations before
+   landing. Do not copy upstream deployment credentials or settings.
+2. Run the importer with `--compare --manifest PATH` using the scoped importer
+   connection. Review planned rows, unavailable bodies, unknown tags and
+   previously owned IDs absent from the source window. Run `--apply --manifest
+   PATH` only with a separately approved database release. Check the applied
+   manifest against the public fork with the browser verifier.
+3. From the website repo, run
+   `PUBLIC_FORUM_URL=https://forum.osaid.io npm run data:forum -- --strict`
+   after the forum data is visible. Review and land the changed
+   `src/data/forum.json` snapshot on website `main`. Build the Worker with
+   `sh scripts/build-worker.sh` from clean `origin/main`. The build reads the
+   pinned public snapshot offline. Record the source commit, upstream commit,
+   feed SHA-256, build archive digest and deployed version with the release.
+4. Deploy each service through its existing Cloudflare release procedure after
+   approval. Verify the public hosts and preserve the previous release version.
+   Keep the website forms Worker and its email delivery out of this release.
+   Use only fork-owned settings for optional integrations.
+
+The repository merge already copies reviewed website Markdown and JSON.
+The website's optional lawmakers, bill, lobbying and FEC generators read
+third-party data. The forum refresh does not run those tasks or change those
+snapshots. Repeat this sequence at each authorized refresh.

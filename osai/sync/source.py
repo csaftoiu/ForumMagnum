@@ -133,7 +133,7 @@ def tag(text, slug, tag_id, wiki_only):
 
 def inventory(read=read_public):
     rss = ElementTree.fromstring(read("/feed.xml"))
-    if rss.tag != "rss":
+    if rss.tag != "rss" or rss.find("channel") is None:
         raise ValueError("Unexpected RSS format")
     candidates = {}
     for item in rss.findall("./channel/item"):
@@ -148,6 +148,8 @@ def inventory(read=read_public):
             raise ValueError("Unexpected post listing format")
         for slug in re.findall(rf"^### \[.*\]\(/api/post/({SLUG})\)$", listing, re.M):
             candidates.setdefault(slug, slug)
+    if not candidates:
+        raise ValueError("No articles found in the public RSS and Markdown listings")
     for post_id, slug in QUICKTAKES.items():
         candidates.setdefault(slug, post_id)
 
@@ -168,8 +170,10 @@ def inventory(read=read_public):
 
     tags = [tag(read(f"/api/tag/{slug}"), slug, *meta) for slug, meta in sorted(WIKI.items())]
     unknown = sorted({slug for post in posts.values() for slug in post["tags"]} - WIKI.keys())
-    if not posts:
-        raise ValueError("Empty inventory")
+    if not any(not post["shortform"] for post in posts.values()):
+        raise ValueError("No public articles in inventory")
+    if not tags or any(not item["body"] for item in tags):
+        raise ValueError("Missing or empty configured wiki pages")
     return list(posts.values()), replies, tags, missing, partial, unknown
 
 

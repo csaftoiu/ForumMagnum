@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import psycopg
 
-from source import ORIGIN, article, comments, render
+from source import ORIGIN, article, comments, inventory, render
 from sync import import_rows, require_import_target
 
 POST = "TESTPost012345678"
@@ -82,6 +82,16 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(unavailable, ["TESTComment123458"])
         self.assertFalse(limited)
 
+    def test_empty_article_lists_cannot_pass_on_seeded_quicktakes(self):
+        read = Mock(side_effect=[
+            "<rss><channel/></rss>",
+            "# Latest Posts\n",
+            "# Recent Posts\n",
+        ])
+        with self.assertRaisesRegex(ValueError, "No articles found"):
+            inventory(read)
+        self.assertEqual(read.call_count, 3)
+
     def test_rendered_html_and_links(self):
         html = render(
             '<script>alert(1)</script>\n\n[a](/about) [bad](javascript:alert)\n\n'
@@ -102,6 +112,7 @@ class DatabaseTest(unittest.TestCase):
         with psycopg.connect(connect_timeout=10) as conn, conn.transaction(force_rollback=True):
             with conn.cursor() as cursor:
                 require_import_target(cursor)
+                self.assertEqual(import_rows(cursor, [post], replies, [wiki], compare=True), {"inserted": 9})
                 first = import_rows(cursor, [post], replies, [wiki])
                 self.assertEqual(first, {"inserted": 9})
                 self.assertEqual(import_rows(cursor, [post], replies, [wiki]), {"unchanged": 9})
@@ -115,6 +126,7 @@ class DatabaseTest(unittest.TestCase):
                 cursor.execute("""SELECT description->>'html' FROM public."Tags" WHERE _id = %s""", (TAG,))
                 self.assertIn("Wiki text", cursor.fetchone()[0])
                 post["body"] = "Source article revised."
+                self.assertEqual(import_rows(cursor, [post], replies, [wiki], compare=True), {"unchanged": 8, "updated": 1})
                 self.assertEqual(import_rows(cursor, [post], replies, [wiki]), {"unchanged": 8, "updated": 1})
                 cursor.execute('UPDATE public."Posts" SET title = %s WHERE _id = %s', ("Local title", POST))
                 with self.assertRaisesRegex(ValueError, "local edit"):

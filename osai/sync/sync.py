@@ -20,7 +20,7 @@ def local_id(kind, key):
     return "osi" + hashlib.sha256(f"{kind}:{key}".encode()).hexdigest()[:24]
 
 
-def persist(cursor, table, row, initial):
+def persist(cursor, table, row, initial, *, compare=False):
     """Update only a row we inserted whose synced fields are still intact."""
     key = row["_id"]
     columns = list(row)
@@ -32,7 +32,9 @@ def persist(cursor, table, row, initial):
     )
     owned = cursor.fetchone()
     cursor.execute(
-        sql.SQL("SELECT {} FROM {} WHERE _id = %s FOR NO KEY UPDATE").format(state, identifier),
+        sql.SQL("SELECT {} FROM {} WHERE _id = %s{}").format(
+            state, identifier, sql.SQL("" if compare else " FOR NO KEY UPDATE")
+        ),
         (key,),
     )
     current = cursor.fetchone()
@@ -46,6 +48,8 @@ def persist(cursor, table, row, initial):
         if cursor.fetchone():
             raise ValueError(f"{table}/{key} slug is already in use")
     if owned is None:
+        if compare:
+            return "inserted"
         insert = row | (initial or {})
         cursor.execute(
             sql.SQL("INSERT INTO {} ({}) VALUES ({}) RETURNING {}").format(
@@ -66,6 +70,17 @@ def persist(cursor, table, row, initial):
     incoming = sql.SQL(", ").join(
         sql.SQL("incoming.{}").format(sql.Identifier(column)) for column in columns
     )
+    payload = Jsonb({k: v.obj if isinstance(v, Jsonb) else v for k, v in row.items()})
+    if compare:
+        cursor.execute(
+            sql.SQL("""SELECT jsonb_build_array({incoming}) IS DISTINCT FROM %s::jsonb
+                FROM jsonb_populate_record(NULL::{table}, %s) AS incoming""").format(
+                table=identifier, incoming=incoming
+            ),
+            (Jsonb(owned[0]), payload),
+        )
+        return "updated" if cursor.fetchone()[0] else "unchanged"
+
     cursor.execute(
         sql.SQL("""UPDATE {table} AS target SET {assignments}
             FROM jsonb_populate_record(NULL::{table}, %s) AS incoming
@@ -77,7 +92,7 @@ def persist(cursor, table, row, initial):
                 sql.SQL("target.{}").format(sql.Identifier(column)) for column in columns
             ),
         ),
-        (Jsonb({k: v.obj if isinstance(v, Jsonb) else v for k, v in row.items()}), key, Jsonb(owned[0])),
+        (payload, key, Jsonb(owned[0])),
     )
     changed = cursor.fetchone()
     if changed:
@@ -89,13 +104,13 @@ def persist(cursor, table, row, initial):
     return "unchanged"
 
 
-def import_rows(cursor, posts, comments, tags):
+def import_rows(cursor, posts, comments, tags, *, compare=False):
     changes = Counter()
     authors = {}
     post_ids = {row["id"] for row in posts}
 
     def save(table, initial=None, **row):
-        result = persist(cursor, table, row, initial)
+        result = persist(cursor, table, row, initial, compare=compare)
         changes[result] += 1
         return result
 
@@ -126,7 +141,7 @@ def import_rows(cursor, posts, comments, tags):
         timestamp = date or datetime.now(timezone.utc).isoformat()
         dates = {"createdAt": timestamp, "editedAt": timestamp}
         word_count = len(item["body"].split())
-        save(
+        result = save(
             "Revisions", initial=None if date else dates, _id=revision_id,
             documentId=item["id"], collectionName=table, fieldName=field,
             **(dates if date else {}), version="1.0.0", updateType="initial",
@@ -134,8 +149,11 @@ def import_rows(cursor, posts, comments, tags):
             html=body, wordCount=word_count, changeMetrics=Jsonb({"added": len(item["body"]), "removed": 0}),
         )
         if date is None:
-            cursor.execute('SELECT "editedAt" FROM public."Revisions" WHERE _id = %s', (revision_id,))
-            date = cursor.fetchone()[0].astimezone(timezone.utc).isoformat()
+            if compare and result == "inserted":
+                date = timestamp
+            else:
+                cursor.execute('SELECT "editedAt" FROM public."Revisions" WHERE _id = %s', (revision_id,))
+                date = cursor.fetchone()[0].astimezone(timezone.utc).isoformat()
         return revision_id, Jsonb({
             "html": body, "editedAt": date, "userId": user_id, "version": "1.0.0",
             "wordCount": word_count,
@@ -187,7 +205,7 @@ def import_rows(cursor, posts, comments, tags):
             postedAt=item["date"], createdAt=item["date"], contents_latest=latest,
             shortform=item["shortform"], contents=contents,
         )
-        if result == "inserted":
+        if result == "inserted" and not compare:
             # Use deltas so public imports preserve locally posted comments and counts.
             cursor.execute("""
                 UPDATE public."Posts" SET "commentCount" = "commentCount" + 1,
@@ -217,7 +235,9 @@ def require_import_target(cursor):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true", help="write to osai_cloudflare via libpq PG* settings")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="write to osai_cloudflare via libpq PG* settings")
+    mode.add_argument("--compare", action="store_true", help="compare proposed rows with osai_cloudflare in a read-only transaction")
     parser.add_argument("--manifest", type=Path, help="write a public ID and count manifest")
     args = parser.parse_args()
     posts, comments, tags, missing, partial, unknown = inventory()
@@ -227,18 +247,30 @@ def main():
         "posts": [{k: p[k] for k in ("id", "url", "shortform", "date", "title")} for p in posts],
         "comments": [{k: c[k] for k in ("id", "url", "post", "parent")} for c in comments],
         "wiki": [{k: t[k] for k in ("id", "url", "title")} | {"date": None} for t in tags],
+        "discovery": {
+            "articles": "public RSS and latest/recent listings (100 each)",
+            "quicktake_threads": "configured public thread IDs only",
+            "wiki": "configured public tag IDs and slugs only",
+        },
         "limited_comment_lists": partial, "unknown_tag_slugs": unknown,
         "unavailable_comment_ids": missing,
         "unimported_tag_relations": {p["id"]: p["tags"] for p in posts if p["tags"]},
     }
-    if args.apply:
+    if args.apply and (partial or unknown):
+        raise ValueError("Truncated comments or unknown tag slugs; inspect the source manifest before applying")
+    if args.apply or args.compare:
         with psycopg.connect(connect_timeout=10) as conn, conn.cursor() as cursor:
-            cursor.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+            if args.compare:
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            else:
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
             require_import_target(cursor)
-            cursor.execute("SELECT pg_try_advisory_xact_lock(684712591029)")
-            if not cursor.fetchone()[0]:
-                raise ValueError("Another public forum import is running")
-            manifest["rows"] = import_rows(cursor, posts, comments, tags)
+            if args.apply:
+                cursor.execute("SELECT pg_try_advisory_xact_lock(684712591029)")
+                if not cursor.fetchone()[0]:
+                    raise ValueError("Another public forum import is running")
+            counts_key = "planned_rows" if args.compare else "rows"
+            manifest[counts_key] = import_rows(cursor, posts, comments, tags, compare=args.compare)
             present = {
                 "Posts": {p["id"] for p in posts},
                 "Comments": {c["id"] for c in comments},
