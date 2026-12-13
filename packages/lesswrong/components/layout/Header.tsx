@@ -185,6 +185,7 @@ export const styles = defineStyles("Header", (theme: ThemeType) => ({
   menuButton: {
     marginLeft: -8,
     marginRight: 8,
+    "&:disabled": { color: "inherit" },
   },
   icon: {
     width: 24,
@@ -293,14 +294,12 @@ const getServerHydratedSnapshot = () => false;
  * component in a different suspense boundary, which by default would cause SSR mismatches.
  * Prevent SSR mismatch by always rendering the non-ToC version first.
  */
-function useGetToC() {
-  const sidebars = useContext(SidebarsContext);
-  const isHydrated = useSyncExternalStore(
+function useHeaderHydrated() {
+  return useSyncExternalStore(
     subscribeHydration,
     getHydratedSnapshot,
     getServerHydratedSnapshot,
   );
-  return isHydrated ? sidebars?.toc : null;
 }
 
 const Header = ({
@@ -329,7 +328,9 @@ const Header = ({
   const getCurrentUser = useGetCurrentUser();
   const currentUserId = useCurrentUserId();
   const isLoggedIn = !!currentUserId;
-  const toc = useGetToC();
+  const isHydrated = useHeaderHydrated();
+  const sidebars = useContext(SidebarsContext);
+  const toc = isHydrated ? sidebars?.toc : null;
   const { captureEvent } = useTracking()
   const { notificationsOpened } = useUnreadNotifications();
   const { pathname, hash } = useLocation();
@@ -408,6 +409,7 @@ const Header = ({
   const navigationMenuButton = <IconButton
     className={classes.menuButton}
     color="inherit"
+    disabled={!isHydrated}
     aria-label="Menu"
     aria-expanded={navigationOpen}
     aria-controls={navigationOpen ? drawerId : undefined}
