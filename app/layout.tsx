@@ -1,3 +1,4 @@
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import "@/components/momentjs";
 
 import React, { Suspense } from "react";
@@ -86,7 +87,7 @@ const ClientAppGeneratorWithRequestId = async ({ children }: {
   // The head bootstrap is prerendered at build time. Send this runtime
   // settings before the app so client and server show the same controls.
   const legacyNavigation = osaiLegacyNavigationSetting.get("LessWrong");
-  const sharedAuth = process.env.OSAI_SSO_V3 === "true" && process.env.OSAI_AUTH_URL && process.env.OSAI_FORUM_URL
+  const sharedAuth = !zaptoNativeAuthEnabled(forumType) && process.env.OSAI_SSO_V3 === "true" && process.env.OSAI_AUTH_URL && process.env.OSAI_FORUM_URL
     ? {
       authOrigin: new URL(process.env.OSAI_AUTH_URL).origin,
       forumOrigin: new URL(process.env.OSAI_FORUM_URL).origin,

@@ -5,6 +5,7 @@ import { useCurrentUser } from '@/components/common/withUser';
 import SingleColumnSection from '@/components/common/SingleColumnSection';
 import { homeIntroSetting } from '@/lib/instanceSettings';
 import { useLocation } from '@/lib/routeUtil';
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { osaiAccountLinkProps } from '@/lib/auth/osaiAccountLinks';
 import { OsaiSharedAuthContext } from '@/components/layout/OsaiSharedAuth';
 import { breakpoints } from '@/lib/breakpoints';
@@ -102,7 +103,7 @@ const HomeIntro = () => {
         <h1 className={classes.title}>{intro.title}</h1>
         <p className={classes.text}>{intro.text}</p>
         <div className={classes.actions}>
-          <a {...osaiAccountLinkProps("signup", pathname + search + hash, sharedAuth)} className={classes.button}>Create an account</a>
+          <a {...osaiAccountLinkProps("signup", pathname + search + hash, sharedAuth, zaptoNativeAuthEnabled(forumType))} className={classes.button}>Create an account</a>
           <a href={intro.aboutUrl} className={classes.link}>{intro.aboutLabel}</a>
         </div>
       </div>

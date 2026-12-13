@@ -37,6 +37,9 @@ export const prodLw = {
   ...(process.env.OSAI_FORUM_INCLUDE_PERSONAL_BLOGS === "true" ? { personalBlogDefaultFilterMode: "Default" } : {}),
   tagline: "A wiki about defending open-source AI models",
   siteTheme: "osai",
+  turnstileSiteKey: forumUrl.origin === "https://osai-defenders.zapto.org"
+    ? (process.env.TURNSTILE_SECRET_KEY && process.env.TURNSTILE_SITE_KEY) || null
+    : null,
   wikiLabels: {
     section: "Wiki",
     page: "Wiki page",

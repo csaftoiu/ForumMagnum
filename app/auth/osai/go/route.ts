@@ -1,3 +1,5 @@
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
+import { redirectToZaptoAccount } from "@/server/osaiSso/zaptoAccountRedirects";
 import { validateReturnUrl } from "@/lib/auth/osaiReturn";
 import { connection, NextRequest, NextResponse } from "next/server";
 import { getOsaiSsoConfig, isDirectOsaiOAuthEnabled, isOsaiSsoV3Enabled } from "@/server/osaiSso/osaiSso";
@@ -11,11 +13,14 @@ import { osaiAccountAction, sharedOsaiAccountUrl } from "@/lib/auth/osaiAccountL
  */
 export async function GET(request: NextRequest) {
   await connection(); // per-request only: never prerendered at build time
-  const config = getOsaiSsoConfig();
   const destination = osaiAccountAction(request.nextUrl.searchParams.get("to"));
   if (!destination) {
     return new Response("Unknown destination", { status: 400 });
   }
+  if (zaptoNativeAuthEnabled("LessWrong")) {
+    return redirectToZaptoAccount(request, destination);
+  }
+  const config = getOsaiSsoConfig();
   const returnUrl = validateReturnUrl(request.nextUrl.searchParams.get("return"), config);
   if (!config.authUrl && isDirectOsaiOAuthEnabled() && (destination === "signin" || destination === "signup")) {
     const target = new URL("/auth/osai/login", config.forumUrl);

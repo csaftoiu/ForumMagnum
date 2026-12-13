@@ -1,3 +1,4 @@
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { invalidatePostPageCache } from '@/server/postPageCache/invalidatePostPageCache';
 import schema from "@/lib/collections/users/newSchema";
 import { parseCommentNotificationFilter } from "@/lib/collections/users/commentNotificationFilter";
@@ -64,8 +65,9 @@ export async function createUser({ data }: CreateUserInput, context: ResolverCon
     props: callbackProps,
   });
 
-  // The Workers forum derives authority exclusively from the configured chat identity.
-  if (process.env.OSAI_SSO_DIRECT_OAUTH !== "true" && process.env.OSAI_SSO_V3 !== "true") {
+  const zaptoNativeAuth = zaptoNativeAuthEnabled(context.forumType);
+  // Public signup cannot provision administrators on Zapto; Workers reads roles from the chat.
+  if (!zaptoNativeAuth && process.env.OSAI_SSO_DIRECT_OAUTH !== "true" && process.env.OSAI_SSO_V3 !== "true") {
     data = await makeFirstUserAdminAndApproved(data, context);
   }
 
@@ -92,7 +94,7 @@ export async function createUser({ data }: CreateUserInput, context: ResolverCon
     backgroundTask(elasticSyncDocument('Users', documentWithId._id));
   }
 
-  await subscribeOnSignup(documentWithId, context.forumType);
+  if (!zaptoNativeAuth) await subscribeOnSignup(documentWithId, context.forumType);
   await sendWelcomingPM(documentWithId, context);
 
   uploadImagesInEditableFields({

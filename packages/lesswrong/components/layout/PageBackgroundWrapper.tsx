@@ -35,7 +35,9 @@ const osaiAccountReturnScript = `
     var live = location.pathname + location.search + location.hash;
     var authOrigin = document.querySelector("[data-osai-auth-origin]")?.dataset.osaiAuthOrigin;
     var action = a.dataset.osaiAccount;
-    if (authOrigin && (action === "signin" || action === "signup" || action === "signout")) {
+    if (u.origin === location.origin && u.pathname === "/login") {
+      u.searchParams.set("returnTo", live);
+    } else if (authOrigin && (action === "signin" || action === "signup" || action === "signout")) {
       u = new URL("/sso/" + action, authOrigin);
       var dest = new URL(location.href);
       if (action !== "signout") {

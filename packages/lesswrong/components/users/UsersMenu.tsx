@@ -1,4 +1,5 @@
 import { OsaiSharedAuthContext } from "../layout/OsaiSharedAuth";
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { osaiAccountHref, osaiAccountLinkProps } from "@/lib/auth/osaiAccountLinks";
 import { useLocation } from "@/lib/routeUtil";
 import { useForumType } from '@/components/hooks/useForumType';
@@ -110,7 +111,8 @@ const UsersMenu = () => {
   const classes = useStyles(styles);
   const { location } = useLocation();
   const sharedAuth = useContext(OsaiSharedAuthContext);
-  const logoutLink = osaiAccountLinkProps("signout", location.pathname + location.search + location.hash, sharedAuth);
+  const native = zaptoNativeAuthEnabled(forumType);
+  const logoutLink = osaiAccountLinkProps("signout", location.pathname + location.search + location.hash, sharedAuth, native);
   const currentUser = useCurrentUser();
   const {eventHandlers, hover, forceUnHover, anchorEl} = useHover();
   const [openedBy, setOpenedBy] = useState<"touch" | "keyboard" | null>(null);
@@ -336,11 +338,11 @@ const UsersMenu = () => {
               icon="Settings"
               iconClassName={classes.icon}
             />
-            <DropdownItem
+            {!native && <DropdownItem
               title="Name & OSAI account"
               to={osaiAccountHref("account", undefined, sharedAuth)}
               rawLink
-            />
+            />}
 
             {currentUser.isAdmin && <DropdownItem
               title="Admin pages"
@@ -369,7 +371,7 @@ const UsersMenu = () => {
             <DropdownItem
               title={"Log Out"}
               to={logoutLink.href}
-              data-osai-account="signout"
+              data-osai-account={native ? undefined : "signout"}
               rawLink
             />
           </div>

@@ -1,3 +1,4 @@
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { connection, NextRequest, NextResponse } from "next/server";
 import {
   FORUM_OSAI_ATTEMPT, FORUM_OSAI_HINT, FORUM_OSAI_SESSION_SECONDS, forumOsaiCookie,
@@ -14,6 +15,7 @@ import {
 /** Exchange the provider's one-time code and establish the Forum's host-only session. */
 export async function GET(request: NextRequest) {
   await connection();
+  if (zaptoNativeAuthEnabled("LessWrong")) return new NextResponse(null, { status: 404 });
   const config = getOsaiSsoConfig();
   const v3 = isOsaiSsoV3Enabled();
   const params = request.nextUrl.searchParams;

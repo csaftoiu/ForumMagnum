@@ -1,3 +1,5 @@
+import { siteUrlSetting } from "@/lib/instanceSettings";
+import { ZAPTO_FORUM_ORIGIN } from "@/lib/auth/zaptoNativeAuth";
 import { validateReturnUrl } from "@/lib/auth/osaiReturn";
 // Tests for the security-relevant pure parts of server/osaiSso/osaiSso.ts
 
@@ -53,6 +55,29 @@ describe("validateReturnUrl", () => {
     expect(validateReturnUrl("https://rocket.example/home", config)).toBe("https://forum.example/");
     expect(validateReturnUrl("https://rocket.example/home", { ...config, rocketUrl: "https://rocket.example" })).toBe("https://rocket.example/home");
   });
+});
+
+test("Zapto legacy links stay on the forum and the OAuth callback is disabled", async () => {
+  const site = jest.spyOn(siteUrlSetting, "get").mockReturnValue(ZAPTO_FORUM_ORIGIN);
+  try {
+    const source = new URL("/auth/osai/go", ZAPTO_FORUM_ORIGIN);
+    source.search = new URLSearchParams({ to: "signup", return: "/posts/id/title#comment" }).toString();
+    const response = await go(new NextRequest(source));
+    const native = new URL(response.headers.get("location")!);
+    expect(native.origin).toBe(ZAPTO_FORUM_ORIGIN);
+    expect(native.pathname).toBe("/login");
+    expect(native.searchParams.get("signup")).toBe("true");
+    expect(native.searchParams.get("returnTo")).toBe("/posts/id/title#comment");
+
+    source.searchParams.set("return", "https://other.example/");
+    const unsafeReturn = new URL((await go(new NextRequest(source))).headers.get("location")!);
+    expect(unsafeReturn.searchParams.get("returnTo")).toBe("/");
+
+    const retiredCallback = await callback(new NextRequest(new URL("/auth/osai/callback", ZAPTO_FORUM_ORIGIN)));
+    expect(retiredCallback.status).toBe(404);
+  } finally {
+    site.mockRestore();
+  }
 });
 
 describe("pending sign-in cookie", () => {

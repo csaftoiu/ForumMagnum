@@ -3,12 +3,17 @@
 Runs on mgmweb as user `osaiforum` (rootless Podman, pod `osai`, app on
 127.0.0.1:8871, nginx in front for https://osai-defenders.zapto.org).
 
-Sign-in belongs to the OSAI Defense chat (Mattermost), see
-`osai/SSO-CONTRACT.md` in csaftoiu/mattermost. The app needs these in
-`secrets/sso.env` (0600, never in git): `OSAI_SSO_CLIENT_ID`,
-`OSAI_SSO_CLIENT_SECRET`, `OSAI_ADMIN_MM_ID`, `OSAI_CHAT_URL`,
-`OSAI_CHAT_BACKEND_URL`, `OSAI_FORUM_URL`, `OSAI_WWW_URL`. It refuses to sign
-anyone in without them.
+Zapto uses the forum's own username/email and password at `/login`.
+Signup starts a local session immediately and leaves the supplied email
+unverified. Existing password hashes and chat-id mappings are kept. Logout
+ends the forum session and returns to `/`.
+
+Keep `OSAI_FORUM_URL=https://osai-defenders.zapto.org` in the build and runtime
+configuration. Zapto does not use `OSAI_SSO_V3`, `OSAI_SSO_DIRECT_OAUTH` or
+OAuth client secrets. The legacy OAuth account and profile-sync endpoints
+remain available to the separate shared-auth deployment. The existing signup
+Turnstile check is active when both `TURNSTILE_SITE_KEY` and
+`TURNSTILE_SECRET_KEY` are configured.
 
 - `release.sh prepare` builds a release from clean `origin/main` into
   `releases/<sha>`; `release.sh switch <sha>` backs up the DB and moves the app

@@ -8,6 +8,7 @@ import { Link } from '@/lib/reactRouterWrapper';
 import { osaiNavyText } from './osaiColors';
 import { OsaiHeaderWordmark } from './OsaiHeaderShell';
 import { useLocation } from '@/lib/routeUtil';
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { osaiAccountLinkProps } from '@/lib/auth/osaiAccountLinks';
 import { OsaiSharedAuthContext } from '@/components/layout/OsaiSharedAuth';
 
@@ -107,11 +108,13 @@ export const OsaiHeaderBrand = ({ showMainSite = false }: { showMainSite?: boole
 export const OsaiHeaderGuestControls = () => {
   const classes = useStyles(styles);
   const sharedAuth = useContext(OsaiSharedAuthContext);
+  const { forumType } = useForumType();
+  const native = zaptoNativeAuthEnabled(forumType);
   const { location: { pathname, search, hash } } = useLocation();
   const returnTo = pathname + search + hash;
 
   return <div className={classes.account}>
-    <a className={classes.signIn} data-testid="user-login-button" {...osaiAccountLinkProps("signin", returnTo, sharedAuth)}>Sign in</a>
-    <a className={classes.join} {...osaiAccountLinkProps("signup", returnTo, sharedAuth)}>Join</a>
+    <a className={classes.signIn} data-testid="user-login-button" {...osaiAccountLinkProps("signin", returnTo, sharedAuth, native)}>Sign in</a>
+    <a className={classes.join} {...osaiAccountLinkProps("signup", returnTo, sharedAuth, native)}>Join</a>
   </div>;
 };

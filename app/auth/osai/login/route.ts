@@ -1,3 +1,5 @@
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
+import { redirectToZaptoAccount } from "@/server/osaiSso/zaptoAccountRedirects";
 import { connection, NextRequest, NextResponse } from "next/server";
 import { validateReturnUrl } from "@/lib/auth/osaiReturn";
 import { FORUM_OSAI_ATTEMPT, FORUM_OSAI_SESSION_SECONDS, forumOsaiCookie, SHARED_OSAI_HINT, sharedOsaiHint } from "@/lib/auth/osaiForumSession";
@@ -11,6 +13,9 @@ import {
 /** Start a fresh confidential-client OAuth exchange for the Forum. */
 export async function GET(request: NextRequest) {
   await connection();
+  if (zaptoNativeAuthEnabled("LessWrong")) {
+    return redirectToZaptoAccount(request, request.nextUrl.searchParams.get("signup") === "1" ? "signup" : "signin");
+  }
   const config = getOsaiSsoConfig();
   const v3 = isOsaiSsoV3Enabled();
   const raw = validateReturnUrl(request.nextUrl.searchParams.get("return"), config);

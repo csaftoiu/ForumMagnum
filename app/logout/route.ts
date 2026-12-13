@@ -1,3 +1,4 @@
+import { ZAPTO_FORUM_ORIGIN, zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { connection, NextRequest, NextResponse } from 'next/server';
 import { endOsaiForumSession } from '@/server/osaiSso/endOsaiForumSession';
 import { getOsaiSsoConfig, isDirectOsaiOAuthEnabled } from '@/server/osaiSso/osaiSso';
@@ -6,6 +7,9 @@ import { getOsaiSsoConfig, isDirectOsaiOAuthEnabled } from '@/server/osaiSso/osa
 // ends its own session and then visits each site's /auth/osai/logout.
 export async function GET(request: NextRequest) {
   await connection(); // per-request only: never prerendered at build time
+  if (zaptoNativeAuthEnabled("LessWrong")) {
+    return endOsaiForumSession(request, `${ZAPTO_FORUM_ORIGIN}/`);
+  }
   const config = getOsaiSsoConfig();
   if (config.authUrl) {
     const target = new URL("/sso/signout", config.authUrl);

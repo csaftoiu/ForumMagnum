@@ -1,15 +1,13 @@
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { FORUM_OSAI_SESSION_SECONDS } from "@/lib/auth/osaiForumSession";
 import { insertForumGrantToken, type ActiveForumGrant } from "@/server/osaiSso/forumGrants";
 import type { ForumTypeString } from "@/lib/instanceSettings";
-import React from 'react'
 import { randomBytes } from "crypto";
 import sha1 from 'crypto-js/sha1';
 import { getClientIP } from '@/server/utils/getClientIP';
 import { assertLoginNotThrottled, recordFailedLogin } from '@/server/users/loginThrottle';
-import Users from "../../../server/collections/users/collection";
 import { hashLoginToken, userIsBanned } from "../../loginTokens";
 import { LegacyData } from '../../../server/collections/legacyData/collection';
-import { wrapAndSendEmail } from '../../emails/renderEmail';
 import SimpleSchema from '@/lib/utils/simpleSchema';
 import { reCaptchaSecretSetting } from "../../databaseSettings";
 import { checkSignupIsHuman } from "../../osai/checkSignupIsHuman";
@@ -23,7 +21,6 @@ import { createDisplayName } from '@/lib/collections/users/newSchema';
 import { comparePasswords, createPasswordHash, validatePassword } from './passwordHelpers';
 import { isDevelopment } from '@/lib/executionEnvironment';
 
-const AGENT_TEST_USERNAME = 'agent-test';
 import { backgroundTask } from '@/server/utils/backgroundTask';
 import LoginTokens from '@/server/collections/loginTokens/collection';
 
@@ -145,7 +142,6 @@ export async function createAndSetToken(headers: Headers|undefined, user: DbUser
   return token
 }
 
-const osaiLocalAuthDisabled = true;
 const osaiLocalAuthMessage = "Sign in and create accounts through the OSAI Defense chat.";
 
 export const loginDataGraphQLTypeDefs = gql`
@@ -162,8 +158,8 @@ export const loginDataGraphQLTypeDefs = gql`
 
 export const loginDataGraphQLMutations = {
   async login(root: void, { username, password }: {username: string, password: string}, { headers, forumType }: ResolverContext) {
-    // OSAI Defense: accounts, sign-in and password resets belong to the chat (OSAI SSO).
-    if (osaiLocalAuthDisabled) throw new Error(osaiLocalAuthMessage);
+    if (!zaptoNativeAuthEnabled(forumType)) throw new Error(osaiLocalAuthMessage);
+    if (!username || !password) throw new Error("Username or email and password are required.");
     const ip = getClientIP(headers);
     await assertLoginNotThrottled(username, ip);
     const result = await authenticateWithPassword(username, password);
@@ -173,7 +169,7 @@ export const loginDataGraphQLMutations = {
     }
 
     const { user } = result;
-    if (userIsBanned(user)) {
+    if (user.deleted || userIsBanned(user)) {
       throw new Error("This user is banned");
     }
 
@@ -197,9 +193,9 @@ export const loginDataGraphQLMutations = {
     }
   },
   async signup(root: void, args: AnyBecauseTodo, context: ResolverContext) {
-    // OSAI Defense: accounts, sign-in and password resets belong to the chat (OSAI SSO).
-    if (osaiLocalAuthDisabled) throw new Error(osaiLocalAuthMessage);
-    const { email, username, password, subscribeToCurated, reCaptchaToken, abTestKey } = args;
+    if (!zaptoNativeAuthEnabled(context.forumType)) throw new Error(osaiLocalAuthMessage);
+    const { username, password, reCaptchaToken, abTestKey } = args;
+    const email = args.email?.trim().toLowerCase();
     
     if (!email || !username || !password) throw Error("Email, Username and Password are all required for signup")
     if (!SimpleSchema.RegEx.Email.test(email)) throw Error("Invalid email address")
@@ -244,7 +240,7 @@ export const loginDataGraphQLMutations = {
         address: email, verified: false
       }],
       username: username,
-      emailSubscribedToCurated: subscribeToCurated,
+      emailSubscribedToCurated: false,
       signUpReCaptchaRating: recaptchaScore,
       abTestKey,
     };
@@ -258,49 +254,15 @@ export const loginDataGraphQLMutations = {
       },
     }, context);
 
-    // The `agent-test` account is the browser-automation account agents sign
-    // up themselves (see components/editor/CLAUDE.md). It needs admin (for
-    // /research) and beta (for the Lexical editor), and an agent can't grant
-    // those from the browser — so provision them at signup, dev only.
-    if (isDevelopment && username === AGENT_TEST_USERNAME) {
-      await Users.rawUpdateOne({ _id: user._id }, { $set: { isAdmin: true, beta: true } });
-    }
-
     const token = await createAndSetToken(headers, user, context.forumType)
     return {
       token
     }
   },
-  async resetPassword(root: void, { email }: {email: string}, context: ResolverContext) {
-    // OSAI Defense: accounts, sign-in and password resets belong to the chat (OSAI SSO).
-    if (osaiLocalAuthDisabled) throw new Error(osaiLocalAuthMessage);
-    if (!email) throw Error("Email is required for resetting passwords")
-    const user = await userFindOneByEmail(email)
-    if (!user) throw Error("Can't find user with given email address")
-    const { emailTokenTypesByName } = await import("@/server/emails/emailTokens");
-
-    const tokenLink = await emailTokenTypesByName.resetPassword.generateLink(user._id, context.forumType)
-    const emailSucceeded = await wrapAndSendEmail({
-        forumType: context.forumType,
-      user,
-      force: true,
-      subject: "Password Reset Request",
-      body: (emailContext) => <div>
-        <p>
-          You requested a password reset. Follow the following link to reset your password: 
-        </p>
-        <p>
-          <a href={tokenLink}>{tokenLink}</a>
-        </p>
-        <p>
-          This link will expire in 7 days.
-        </p>
-      </div>
-    });  
-    if (emailSucceeded)
-      return `Successfully sent password reset email to ${email}`; //FIXME: Is this revealing user emails that would otherwise be hidden?
-    else
-      return `Failed to send password reset email. The account might not have a valid email address configured.`;
+  async resetPassword(root: void, args: unknown, { forumType }: ResolverContext) {
+    throw new Error(zaptoNativeAuthEnabled(forumType)
+      ? "Password reset emails are unavailable through the forum."
+      : osaiLocalAuthMessage);
   },
 }
 
@@ -350,24 +312,17 @@ function registerLoginEvent(user: DbUser, headers: Headers|undefined, forumType:
 }
 
 const getCaptchaRating = async (token: string, context: ResolverContext): Promise<string|null> => {
+  const secret = reCaptchaSecretSetting.get(context);
+  if (!secret) return null;
   const { default: request } = await import('request');
 
-  // Make an HTTP POST request to get reply text
   return new Promise((resolve, reject) => {
-    if (reCaptchaSecretSetting.get(context)) {
-      request.post({url: 'https://www.google.com/recaptcha/api/siteverify',
-          form: {
-            secret: reCaptchaSecretSetting.get(context),
-            response: token
-          }
-        },
-        function(err, httpResponse, body) {
-          if (err) reject(err);
-          return resolve(body);
-        }
-      );
-    } else {
-      resolve(null);
-    }
+    request.post({
+      url: 'https://www.google.com/recaptcha/api/siteverify',
+      form: { secret, response: token },
+    }, (err, httpResponse, body) => {
+      if (err) reject(err);
+      else resolve(body);
+    });
   });
 }

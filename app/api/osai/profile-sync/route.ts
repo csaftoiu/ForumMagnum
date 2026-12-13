@@ -1,3 +1,4 @@
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { NextRequest, NextResponse } from "next/server";
 import { getForumTypeForRequest } from "@/server/utils/requestUtil";
 import { constantTimeEquals, getOsaiSsoConfig, syncProfilesFromChat } from "@/server/osaiSso/osaiSso";
@@ -7,6 +8,7 @@ import { constantTimeEquals, getOsaiSsoConfig, syncProfilesFromChat } from "@/se
  * server itself (instrumentation.js); authorised with the SSO client secret.
  */
 export async function POST(request: NextRequest) {
+  if (zaptoNativeAuthEnabled("LessWrong")) return new Response(null, { status: 404 });
   const config = getOsaiSsoConfig();
   const auth = request.headers.get("authorization") ?? "";
   if (!constantTimeEquals(auth, `Bearer ${config.clientSecret}`)) {

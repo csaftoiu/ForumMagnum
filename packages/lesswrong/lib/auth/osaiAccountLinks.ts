@@ -40,6 +40,15 @@ export function forumLoginReturnTo(raw: string | undefined) {
   return /^\/(?:login|logout|auth\/osai)(?:[/?#]|$)/i.test(path) ? "/" : path;
 }
 
+/** Local account destinations for the Zapto forum; also used by legacy-link redirects. */
+export function zaptoAccountHref(action: keyof typeof sharedAccountPaths, returnTo?: string) {
+  if (action === "signout") return "/logout";
+  if (action === "account") return "/account?tab=settings-account";
+  const params = new URLSearchParams({ returnTo: forumLoginReturnTo(returnTo) });
+  if (action === "signup") params.set("signup", "true");
+  return `/login?${params}`;
+}
+
 /** Forum links into the shared OSAI Defense account (the chat owns sign-in). */
 export interface ForumSharedAuthOrigins {
   authOrigin: string;
@@ -75,9 +84,9 @@ export function goToOsaiSignIn() {
  * page. The server render cannot know the #hash; an inline script in
  * PageBackgroundWrapper refreshes `return` from window.location at click time.
  */
-export function osaiAccountLinkProps(to: "signin" | "signup" | "signout", fallbackReturn: string, canonical?: ForumSharedAuthOrigins) {
+export function osaiAccountLinkProps(to: "signin" | "signup" | "signout", fallbackReturn: string, canonical?: ForumSharedAuthOrigins, native = false) {
   return {
-    href: osaiAccountHref(to, fallbackReturn, canonical),
+    href: native ? zaptoAccountHref(to, fallbackReturn) : osaiAccountHref(to, fallbackReturn, canonical),
     "data-osai-account": to,
   };
 }

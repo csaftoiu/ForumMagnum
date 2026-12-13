@@ -1,3 +1,8 @@
+import React from "react";
+import ZaptoLoginForm from "@/components/osai/ZaptoLoginForm";
+import RouteRoot from "@/components/layout/RouteRoot";
+import { getForumTypeForPage } from "@/server/utils/pageUtil";
+import { zaptoNativeAuthEnabled } from "@/lib/auth/zaptoNativeAuth";
 import { redirect } from "next/navigation";
 import { forumLoginReturnTo, osaiAccountHref } from "@/lib/auth/osaiAccountLinks";
 import { getDefaultMetadata, getPageTitleFields } from "@/server/pageMetadata/sharedMetadata";
@@ -18,8 +23,14 @@ assertRouteAttributes("/login", {
 });
 
 export default async function Page({ searchParams }: {
-  searchParams: Promise<{ returnTo?: string }>
+  searchParams: Promise<{ returnTo?: string, signup?: string }>
 }) {
-  const { returnTo } = await searchParams;
+  const { returnTo, signup } = await searchParams;
+  const forumType = await getForumTypeForPage();
+  if (zaptoNativeAuthEnabled(forumType)) {
+    return <RouteRoot>
+      <ZaptoLoginForm returnTo={forumLoginReturnTo(returnTo)} signup={signup === "true" || signup === "1"} />
+    </RouteRoot>;
+  }
   redirect(osaiAccountHref("signin", forumLoginReturnTo(returnTo)));
 }
