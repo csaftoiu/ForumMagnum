@@ -5,6 +5,8 @@ import { createPath, type LocationDescriptor, parsePath } from 'history';
 import { parseQuery } from './routeChecks/parseRoute';
 import { urlIsAbsolute } from './vulcan-lib/utils';
 import { LocationContext, NavigationContext, SubscribeLocationContext } from './locationContexts';
+import { linkDomainsSetting } from './instanceSettings';
+import { forumTypeSetting } from './forumTypeUtils';
 
 type MaybeRelativeLocationDescriptor = LocationDescriptor|1|-1;
 
@@ -193,31 +195,22 @@ const LwAfDomainWhitelist: DomainList = {
 const URLClass = getUrlClass();
 
 export const classifyHost = (host: string): "onsite"|"offsite"|"mirrorOfUs" => {
-  let urlType: "onsite"|"offsite"|"mirrorOfUs" = "offsite";
-  
-  // Returns true if two domains are either the same, or differ only by addition or removal of a "www."
-  function isSameDomainModuloWWW(a: string, b: string) {
-    return a===b || "www."+a===b || a==="www."+b;
-  }
-
-  LwAfDomainWhitelist.onsiteDomains.forEach((domain) => {
-    if (isSameDomainModuloWWW(host, domain))
-      urlType = "onsite";
-  })
-  LwAfDomainWhitelist.mirrorDomains.forEach((domain) => {
-    if (isSameDomainModuloWWW(host, domain))
-      urlType = "mirrorOfUs";
-  })
-
-  return urlType;
+  const configuredDomains = linkDomainsSetting.get(forumTypeSetting.get());
+  const domains = configuredDomains ?? LwAfDomainWhitelist;
+  const matches = (domain: string) => host === domain || (!configuredDomains
+    && (host === "www." + domain || "www." + host === domain));
+  if (domains.mirrorDomains.some(matches)) return "mirrorOfUs";
+  if (domains.onsiteDomains.some(matches)) return "onsite";
+  return "offsite";
 }
 
 export const classifyLink = (href: string): "onsite"|"offsite"|"mirrorOfUs" => {
-  if (urlIsAbsolute(href)) {
-    const host = new URLClass(href).host;
-    return classifyHost(host);
-  } else {
-    return "onsite";
+  if (!urlIsAbsolute(href)) return "onsite";
+  try {
+    const absolute = href.startsWith("//") ? "https:" + href : href;
+    return classifyHost(new URLClass(absolute).host);
+  } catch {
+    return "offsite";
   }
 }
 

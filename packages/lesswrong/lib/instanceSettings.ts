@@ -354,6 +354,17 @@ export const wikiLabelsSetting = new PublicInstanceSetting<{
   edits: string,
 } | null>('wikiLabels', null, "optional");
 
+// Domains whose links open in place with on-site previews ("onsite"), and
+// mirrors of the site ("mirrorOfUs"), in lib/routeUtil.tsx. Null keeps
+// LessWrong's list.
+export const linkDomainsSetting = new PublicInstanceSetting<{
+  onsiteDomains: string[],
+  mirrorDomains: string[],
+} | null>('linkDomains', null, "optional");
+// On-site paths listed on /debug/linkPreview. They must exist in this site's
+// database. Null keeps LessWrong's examples.
+export const linkPreviewSamplePathsSetting = new PublicInstanceSetting<string[] | null>('linkPreviewSamplePaths', null, "optional");
+
 // these are deprecated, but preserved for now in case we want to revert
 // export const annualReviewStart = new PublicInstanceSetting('annualReview.start', "2021-11-30", "optional")
 // // The following dates cut off their phase at the end of the day

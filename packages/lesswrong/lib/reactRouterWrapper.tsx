@@ -4,9 +4,8 @@ import React, { createContext, CSSProperties, FC, useContext } from 'react';
 import { useTracking } from '../lib/analyticsEvents';
 import NextLink from 'next/link';
 import { HashLink, HashLinkProps } from "../components/common/HashLink";
-import { classifyHost, useLocation, usePrefetchRoute } from './routeUtil';
+import { classifyLink, useLocation, usePrefetchRoute } from './routeUtil';
 import qs from 'qs'
-import { getUrlClass } from '@/server/utils/getUrlClass';
 
 export type LinkProps = {
   to: HashLinkProps['to']|null
@@ -119,12 +118,5 @@ export const QueryLink: FC<Omit<LinkProps, "to"> & {
 }
 
 function isOffsiteLink(url: string): boolean {
-  if (url.startsWith("http:") || url.startsWith("https:")) {
-    const URLClass = getUrlClass();
-    const parsedUrl = new URLClass(url);
-    return classifyHost(parsedUrl.host) !== "onsite";
-  } else {
-    return false;
-  }
+  return /^(https?:)?\/\//i.test(url) && classifyLink(url) !== "onsite";
 }
-

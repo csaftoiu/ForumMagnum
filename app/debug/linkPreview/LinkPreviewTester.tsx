@@ -9,6 +9,8 @@ import { classifyLink } from "@/lib/routeUtil";
 import SingleColumnSection from "@/components/common/SingleColumnSection";
 import ContentStyles from "@/components/common/ContentStyles";
 import { breakpoints } from "@/lib/breakpoints";
+import { linkPreviewSamplePathsSetting, siteUrlSetting } from "@/lib/instanceSettings";
+import { forumTypeSetting } from "@/lib/forumTypeUtils";
 
 const sampleOnsiteUrls: string[] = [
   "https://www.lesswrong.com/codex/eight-short-studies-on-excuses",
@@ -34,6 +36,11 @@ const sampleOnsiteUrls: string[] = [
   "https://www.lesswrong.com/lw/2/tell-your-rationalist-origin-story",
   "https://www.lesswrong.com/lw/2/tell-your-rationalist-origin-story/6g",
 ];
+function getSampleOnsiteUrls(): string[] {
+  const forumType = forumTypeSetting.get();
+  const samplePaths = linkPreviewSamplePathsSetting.get(forumType);
+  return samplePaths ? samplePaths.map((path) => new URL(path, siteUrlSetting.get(forumType)).href) : sampleOnsiteUrls;
+}
 const sampleOffsiteUrls: string[] = [
   "https://en.wikipedia.org/wiki/The_Example",
   "https://en.wikipedia.org/wiki/Image",
@@ -114,7 +121,7 @@ const onsiteSchemas = getOnsiteSchemas();
 const LinkPreviewTester = () => {
   const classes = useStyles(styles);
   const [inputUrl, setInputUrl] = useState("");
-  const [urlList, setUrlList] = useState<string[]>([...sampleOnsiteUrls, ...sampleOffsiteUrls]);
+  const [urlList, setUrlList] = useState<string[]>([...getSampleOnsiteUrls(), ...sampleOffsiteUrls]);
   const onsiteUrls = useMemo(() => urlList.filter((url) => classifyLink(url) === "onsite"), [urlList]);
   const offsiteUrls = useMemo(() => urlList.filter((url) => classifyLink(url) !== "onsite"), [urlList]);
 

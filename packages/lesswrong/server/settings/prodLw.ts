@@ -2,14 +2,22 @@
 // Anything not set here keeps the code's own default. No sharedSettings merge:
 // those carry LessWrong's third-party keys (Mapbox, Stripe, LogRocket, Intercom,
 // CKEditor cloud, Cloudinary, Recombee).
-const forumUrl = process.env.OSAI_FORUM_URL;
+const forumUrl = new URL(process.env.OSAI_FORUM_URL || "https://osai-defenders.zapto.org");
 const mainSiteUrl = new URL(process.env.OSAI_WWW_URL ?? "https://osaid.io").origin;
 
 export const prodLw = {
   forumType: "LessWrong",
   title: "OSAI Defenders",
   siteNameWithArticle: "OSAI Defenders",
-  siteUrl: forumUrl ? new URL(forumUrl).origin : "https://osai-defenders.zapto.org",
+  siteUrl: forumUrl.origin,
+  linkDomains: {
+    onsiteDomains: [forumUrl.host],
+    mirrorDomains: [],
+  },
+  linkPreviewSamplePaths: [
+    "/posts/DLhSbPfdZvxp6gRqk/memetic-warfare-image-board",
+    "/w/what-s-a-wikitag",
+  ],
   osaiLegacyNavigation: process.env.OSAI_CHAT_URL === "https://osai-defense-chat.zapto.org",
   ...(process.env.OSAI_FORUM_INCLUDE_PERSONAL_BLOGS === "true" ? { personalBlogDefaultFilterMode: "Default" } : {}),
   tagline: "A wiki about defending open-source AI models",

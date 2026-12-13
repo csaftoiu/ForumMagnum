@@ -15,6 +15,9 @@ LessWrong. This page is for whoever changes the fork or merges upstream into it.
   `app/<route>/layout.tsx` per route. Render `Error404` inside
   `RouteRoot delayedStatusCode`. `notFound()` in a layout leaves the status
   at 200.
+- Links: `linkDomains` in `prodLw.ts` uses the configured Forum host for
+  on-site previews. The source Forum and LessWrong keep external links.
+  `linkPreviewSamplePaths` lists local content on `/debug/linkPreview`.
 - Email goes through Resend when `RESEND_API_KEY` is set
   (`packages/lesswrong/server/emails/sendEmail.ts` and
   `packages/lesswrong/server/mailgun/mailgunSend.ts`).
