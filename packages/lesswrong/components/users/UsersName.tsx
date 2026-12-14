@@ -29,6 +29,7 @@ const UsersName = ({
   tooltipPlacement?: TooltipPlacement,
   nowrap?: boolean,
   noTooltip?: boolean,
+  disableTooltipOnMobile?: boolean,
   color?: boolean,
   /** LW specific */
   hideFollowButton?: boolean,

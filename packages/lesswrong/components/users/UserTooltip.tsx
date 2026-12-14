@@ -16,13 +16,14 @@ const styles = defineStyles("UserTooltip", (theme: ThemeType) => ({
   }
 }));
 
-const UserTooltip = ({user, placement, inlineBlock, hideFollowButton, disabled, children}: {
+const UserTooltip = ({user, placement, inlineBlock, hideFollowButton, disabled, disabledOnMobile, children}: {
   user: UsersMinimumInfo,
   placement?: TooltipPlacement,
   inlineBlock?: boolean,
   // LW specific
   hideFollowButton?: boolean,
   disabled?: boolean,
+  disabledOnMobile?: boolean,
   children: ReactNode,
 }) => {
   const classes = useStyles(styles);
@@ -36,6 +37,7 @@ const UserTooltip = ({user, placement, inlineBlock, hideFollowButton, disabled, 
       titleClassName={classes.overrideTooltip}
       clickable
       disabled={disabled}
+      disabledOnMobile={disabledOnMobile}
     >
       {children}
     </HoverOver>

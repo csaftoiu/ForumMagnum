@@ -21,8 +21,9 @@ const styles = defineStyles('PostsAuthors', (theme: ThemeType) => ({
   authorMarkers: AUTHOR_MARKER_STYLES,
 }))
 
-const PostsAuthors = ({post}: {
+const PostsAuthors = ({post, disableTooltipOnMobile}: {
   post: PostsList,
+  disableTooltipOnMobile?: boolean,
 }) => {
   const classes = useStyles(styles);
 
@@ -31,12 +32,12 @@ const PostsAuthors = ({post}: {
       {!post.user || post.hideAuthor
         ? <UserNameDeleted/>
         : <>
-          <UsersName user={post.user} />
+          <UsersName user={post.user} disableTooltipOnMobile={disableTooltipOnMobile} />
           <UserCommentMarkers user={post.user} className={classes.authorMarkers} />
         </>
       }
       {post.coauthors?.map(coauthor =>
-        <PostsCoauthor key={coauthor._id} coauthor={coauthor} />
+        <PostsCoauthor key={coauthor._id} coauthor={coauthor} disableTooltipOnMobile={disableTooltipOnMobile} />
       )}
     </span>
   </Typography>

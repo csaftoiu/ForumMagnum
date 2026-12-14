@@ -20,6 +20,7 @@ import GroupLinks from "../../localGroups/GroupLinks";
 import LWPostsPageHeaderTopRight from "./LWPostsPageHeaderTopRight";
 import PostsAudioPlayerWrapper from "./PostsAudioPlayerWrapper";
 import { T3NarrationRequester } from "./T3AudioPlayer";
+import OsaiPostVoteSeal, { FRONTISPIECE_WASH_BOTTOM } from "./OsaiPostVoteSeal";
 import PostsVote from "../../votes/PostsVote";
 import AudioToggle from "./AudioToggle";
 import PostActionsButton from "../../dropdowns/posts/PostActionsButton";
@@ -47,6 +48,74 @@ const styles = defineStyles('LWPostsPageHeader', (theme: ThemeType) => ({
       paddingTop: 16,
       marginBottom: 38
     },
+  },
+  frontispiece: {
+    '--frontispiece-wash': 'light-dark(#e6edff, #182945)',
+    position: 'relative',
+    isolation: 'isolate',
+    '&::before': {
+      content: '""',
+      position: 'absolute',
+      inset: `0 0 ${FRONTISPIECE_WASH_BOTTOM}px`,
+      zIndex: -1,
+      background: 'var(--frontispiece-wash)',
+      boxShadow: '0 0 0 100vmax var(--frontispiece-wash)',
+      clipPath: 'inset(0 -100vmax)',
+      pointerEvents: 'none',
+    },
+    '&&': {
+      padding: '45px 0 0',
+      margin: 0,
+      textAlign: 'center',
+    },
+    '@media print': { '&::before': { display: 'none' } },
+  },
+  frontispieceTitle: {
+    '&&': {
+      color: 'light-dark(#0a1730, #eaf0ff)',
+      font: `600 54px/1.04 ${theme.palette.fonts.serifStack}`,
+      letterSpacing: '-.025em',
+      overflowWrap: 'anywhere',
+      [breakpoints.down('sm')]: { fontSize: 33, lineHeight: 1.065 },
+    },
+  },
+  frontispieceAuthor: {
+    fontFamily: theme.palette.fonts.sansSerifStack,
+    color: 'light-dark(#0a1730, #eaf0ff)',
+    fontSize: 15,
+    marginTop: 14,
+  },
+  frontispieceMeta: {
+    '&&': {
+      color: 'light-dark(#43536c, #c4cfe3)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      margin: '4px 0 6px',
+      gap: '0 8px',
+      fontSize: 13,
+      '@media (max-width: 350px)': { gap: '0 4px', fontSize: 12 },
+    },
+    '& $date': {
+      margin: 0,
+      paddingRight: 8,
+      borderRight: '1px solid light-dark(#aebdd4, #667790)',
+      whiteSpace: 'nowrap',
+    },
+  },
+  frontispieceActions: {
+    '&&': {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 4,
+      minHeight: 44,
+      '& $readTime': { margin: 0, whiteSpace: 'nowrap' },
+      '& $audioToggle': { margin: 0 },
+      '& a, & button': { minWidth: 44, minHeight: 44, justifyContent: 'center', margin: 0 },
+    },
+  },
+  frontispieceVote: {
+    maxWidth: 700,
+    margin: '0 auto',
   },
   rootWithAudioPlayer: {
     [breakpoints.down('sm')]: {
@@ -250,7 +319,7 @@ const styles = defineStyles('LWPostsPageHeader', (theme: ThemeType) => ({
 
 /// LWPostsPageHeader: The metadata block at the top of a post page, with
 /// title, author, voting, an actions menu, etc.
-const LWPostsPageHeader = ({post, showEmbeddedPlayer, toggleEmbeddedPlayer, audioTogglePeekHandlers, narrationPlayer, dialogueResponses, answerCount, annualReviewMarketInfo, showSplashPageHeader}: {
+const LWPostsPageHeader = ({post, showEmbeddedPlayer, toggleEmbeddedPlayer, audioTogglePeekHandlers, narrationPlayer, dialogueResponses, answerCount, annualReviewMarketInfo, showSplashPageHeader, frontispiece = false}: {
   post: PostsWithNavigation|PostsWithNavigationAndRevision|PostsListWithVotes,
   showEmbeddedPlayer?: boolean,
   toggleEmbeddedPlayer?: () => void,
@@ -261,7 +330,8 @@ const LWPostsPageHeader = ({post, showEmbeddedPlayer, toggleEmbeddedPlayer, audi
   dialogueResponses: readonly CommentsList[],
   answerCount?: number,
   annualReviewMarketInfo?: AnnualReviewMarketInfo,
-  showSplashPageHeader?: boolean
+  showSplashPageHeader?: boolean,
+  frontispiece?: boolean
 }) => {
   const classes = useStyles(styles);
   const currentUser = useCurrentUser();
@@ -297,7 +367,7 @@ const LWPostsPageHeader = ({post, showEmbeddedPlayer, toggleEmbeddedPlayer, audi
 
   const reviewYear = 'reviewWinner' in post && post.reviewWinner?.reviewYear;
 
-  return <div className={classNames(classes.root, {[classes.eventHeader]: post.isEvent, [classes.rootWithAudioPlayer]: !!showEmbeddedPlayer && !hasNarrationPlayer}, {[classes.rootWithSplashPageHeader]: showSplashPageHeader})}>
+  return <div className={classNames(classes.root, frontispiece && classes.frontispiece, {[classes.eventHeader]: post.isEvent, [classes.rootWithAudioPlayer]: !!showEmbeddedPlayer && !hasNarrationPlayer}, {[classes.rootWithSplashPageHeader]: showSplashPageHeader})}>
     {post.group && <PostsGroupDetails post={post} documentId={post.group._id} />}
     <AnalyticsContext pageSectionContext="topSequenceNavigation">
       {('sequence' in post) && !!post.sequence && <div className={classes.sequenceNav}>
@@ -308,22 +378,23 @@ const LWPostsPageHeader = ({post, showEmbeddedPlayer, toggleEmbeddedPlayer, audi
       Best of LessWrong {reviewYear}
     </Link>}
     <div>
-      <span className={classes.topRight}>
+      {!frontispiece && <span className={classes.topRight}>
         <LWPostsPageHeaderTopRight post={post} toggleEmbeddedPlayer={toggleEmbeddedPlayer} showEmbeddedPlayer={showEmbeddedPlayer} audioTogglePeekHandlers={audioTogglePeekHandlers} annualReviewMarketInfo={annualReviewMarketInfo} />
-      </span>
+      </span>}
       {narrationPlayer && <div className={classes.narrationPlayerStrip}>{narrationPlayer}</div>}
       {!hasNarrationPlayer && <span className={classes.audioPlayerWrapper}>
         <PostsAudioPlayerWrapper showEmbeddedPlayer={!!showEmbeddedPlayer} post={post}/>
       </span>}
       {hasNarrationPlayer && isPostAllowedGeneratedAudio(post, forumType) && <T3NarrationRequester />}
     </div>
-    <div className={classNames(classes.titleSection, {[classes.titleSectionWithSplashPageHeader]: showSplashPageHeader})}>
-      <div className={classes.title}>
-        <PostsPageTitle post={post} className={showSplashPageHeader ? splashPageTitleClass : undefined}/>
-        <div className={classes.authorAndSecondaryInfo}>
-          <div className={classes.authorInfo}>
+    <div className={classNames(!frontispiece && classes.titleSection, {[classes.titleSectionWithSplashPageHeader]: showSplashPageHeader})}>
+      <div className={frontispiece ? undefined : classes.title}>
+        <PostsPageTitle post={post} className={frontispiece ? classes.frontispieceTitle : showSplashPageHeader ? splashPageTitleClass : undefined}/>
+        {frontispiece && <div className={classes.frontispieceAuthor}><PostsAuthors post={post} disableTooltipOnMobile /></div>}
+        <div className={classNames(classes.authorAndSecondaryInfo, frontispiece && classes.frontispieceMeta)}>
+          {!frontispiece && <div className={classes.authorInfo}>
             <PostsAuthors post={post} />
-          </div>
+          </div>}
           {crosspostNode}
           {!post.isEvent && <div className={classes.date}>
             <PostsPageDate post={post} hasMajorRevision={hasMajorRevision} />
@@ -337,7 +408,7 @@ const LWPostsPageHeader = ({post, showEmbeddedPlayer, toggleEmbeddedPlayer, audi
           {linkpostNode}
           {post.isEvent && <GroupLinks document={post} noMargin />}
           <AddToCalendarButton post={post} label="Add to calendar" hideTooltip />
-          <div className={classes.mobileButtons}>
+          <div className={classNames(classes.mobileButtons, frontispiece && classes.frontispieceActions)}>
             <div className={classes.readTime}>
               <ReadTime post={post} dialogueResponses={dialogueResponses} />
             </div>
@@ -349,10 +420,13 @@ const LWPostsPageHeader = ({post, showEmbeddedPlayer, toggleEmbeddedPlayer, audi
           </div>
         </div>
       </div>
-      <div className={classes.mobileHeaderVote}>
+      {!frontispiece && <div className={classes.mobileHeaderVote}>
         <PostsVote post={post} />
-      </div>
+      </div>}
     </div>
+    {frontispiece && <div className={classes.frontispieceVote}>
+      <OsaiPostVoteSeal post={post} frontispiece />
+    </div>}
     {post.isEvent && <div className={classes.eventData}>
       <PostsPageEventData post={post}/>
     </div>}

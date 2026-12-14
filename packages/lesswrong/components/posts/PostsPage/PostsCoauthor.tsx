@@ -9,14 +9,15 @@ const styles = defineStyles('PostsCoauthor', (_: ThemeType) => ({
   markers: AUTHOR_MARKER_STYLES,
 }));
 
-const PostsCoauthor = ({coauthor}: {
+const PostsCoauthor = ({coauthor, disableTooltipOnMobile}: {
   coauthor: UsersMinimumInfo,
+  disableTooltipOnMobile?: boolean,
 }) => {
   const classes = useStyles(styles);
 
   return (
     <>
-      , <UsersName user={coauthor} />
+      , <UsersName user={coauthor} disableTooltipOnMobile={disableTooltipOnMobile} />
       <UserCommentMarkers user={coauthor} className={classes.markers} />
     </>
   );

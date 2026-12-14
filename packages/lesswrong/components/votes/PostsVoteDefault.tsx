@@ -11,6 +11,11 @@ import { Typography } from "../common/Typography";
 import { defineStyles } from '@/components/hooks/defineStyles';
 import { useStyles } from '@/components/hooks/useStyles';
 
+const endSealButtonSize = 44;
+const endSealPadding = 2;
+const endSealBorder = 1;
+export const POST_VOTE_SEAL_HEIGHT = endSealButtonSize + (2 * (endSealPadding + endSealBorder));
+
 const styles = defineStyles("PostsVoteDefault", (theme: ThemeType) => ({
   voteBlock: {
     width: 50,
@@ -27,16 +32,16 @@ const styles = defineStyles("PostsVoteDefault", (theme: ThemeType) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    padding: 4,
-    border: '2px solid light-dark(#0a1730, #8fb0ff)',
+    padding: endSealPadding,
+    border: `${endSealBorder}px solid light-dark(#0a1730, #8fb0ff)`,
     borderRadius: 40,
     background: 'light-dark(#fff, #172238)',
     color: 'light-dark(#1749cc, #8fb0ff)',
     '& button': {
-      width: 60,
-      height: 54,
+      width: endSealButtonSize,
+      height: endSealButtonSize,
       borderRadius: 30,
-      fontSize: 56,
+      fontSize: 40,
       '&:hover': { background: 'light-dark(#e6edff, #243857)' },
       '&:focus-visible': { outline: '2px solid #1749cc', outlineOffset: 2 },
       '& svg:first-child': { opacity: 1 },
@@ -51,11 +56,11 @@ const styles = defineStyles("PostsVoteDefault", (theme: ThemeType) => ({
     },
   },
   endSealScore: {
-    minWidth: 42,
+    minWidth: 28,
     textAlign: 'center',
     '&&': {
       color: 'light-dark(#0a1730, #fff)',
-      font: `700 34px/1 ${theme.palette.fonts.serifStack}`,
+      font: `700 22px/1 ${theme.palette.fonts.serifStack}`,
     },
     fontVariantNumeric: 'tabular-nums',
   },

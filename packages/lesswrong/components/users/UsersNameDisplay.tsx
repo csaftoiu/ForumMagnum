@@ -37,6 +37,7 @@ const UsersNameDisplay = ({
   simple=false,
   nowrap=false,
   noTooltip=false,
+  disableTooltipOnMobile=false,
   hideFollowButton=false,
   tooltipPlacement="left",
   className,
@@ -49,6 +50,7 @@ const UsersNameDisplay = ({
   nofollow?: boolean,
   /** If set, the tooltip is not shown though otherwise is a link */
   noTooltip?: boolean,
+  disableTooltipOnMobile?: boolean,
   /** The name is only text, not a link, and doesn't have a hover */
   simple?: boolean,
   /** If set, usernames with spaces are not allowed to wrap. Default false. */
@@ -100,6 +102,7 @@ const UsersNameDisplay = ({
         inlineBlock={false}
         hideFollowButton={hideFollowButton}
         disabled={noTooltip}
+        disabledOnMobile={disableTooltipOnMobile}
       >
         <Link
           to={profileUrl}
